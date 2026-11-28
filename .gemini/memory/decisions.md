@@ -12,9 +12,9 @@ Template:
 - **Affected files:** what files need to be modified because of this decision?
 
 ## D-001: Dataset 3 is World of Code via python-woc
-- **Status:** accepted
+- **Status:** superseded (Superseded by: D-010)
 - **Decision:** Rename `datasets/unknown3rdDataset(rename)/` to `datasets/WorldOfCode/`, replace the `#####################` placeholder in `GEMINI.md` with World of Code, and use `python-woc` (`woc`) for TheStack Churn and Age history lookups. Read project tokens/credentials (such as `HF_TOKEN` and future WoC credentials) from `.env` without committing secrets.
-- **Why:** Confirmed by user (`Q-001`, `Q-002`); aligns dataset intents and `GEMINI.md` with the World of Code pairing strategy.
+- **Why:** Confirmed by user (`Q-001`, `Q-002`); later superseded by `D-010` after WoC API key generation proved unavailable.
 - **Affected files:** `GEMINI.md`, `datasets/WorldOfCode/intent.md`, `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, `README.md`, Phase 1/2A history scripts.
 
 ## D-002: N=5000 stratified sampling defaults and .env token handling
@@ -42,10 +42,10 @@ Template:
 - **Affected files:** `GEMINI.md`, `datasets/GitSkills/intent.md`, `scripts/lexicons.py`, Phase 2A readability scripts.
 
 ## D-006: Per-corpus snapshot dates and all-time revision counts for Churn & Age
-- **Status:** accepted
-- **Decision:** Use each corpus's own freeze/collection date as its `--snapshot-date` (GitSkills `mining_runs` end date in July 2026; TheStack/WoC freeze/cutoff date), measure all-time revision counts (no 365-day cap) to align with GitSkills `commit_count`, use `max_stars_repo_*` as the canonical TheStack repository, and apply one uniform WoC project-commit convention (`p2c` vs `P2c`).
+- **Status:** accepted (refined by D-013 for GitSkills snapshot `2026-07-24`; WoC convention superseded by D-010)
+- **Decision:** Use each corpus's own freeze/collection date as its `--snapshot-date` (originally GitSkills `mining_runs` end date `2026-07-20`, shifted to `2026-07-24` in `D-013`; TheStack freeze/cutoff `2023-03-01`), measure all-time revision counts (no 365-day cap) to align with GitSkills `commit_count`, and use `max_stars_repo_*` as the canonical TheStack repository.
 - **Why:** Confirmed by user (`Q-006`); avoids negative ages caused by differing corpus collection dates and keeps Churn definitions comparable.
-- **Affected files:** `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, `datasets/WorldOfCode/intent.md`, Phase 2A history scripts.
+- **Affected files:** `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, `datasets/GitHubHistory/intent.md`, Phase 2A history scripts.
 
 ## D-007: Non-blank LOC only for source code Size; tokens only for skills Size
 - **Status:** accepted
@@ -66,13 +66,25 @@ Template:
 - **Affected files:** `GEMINI.md`, Phase 2B comparison/visualization scripts.
 
 ## D-010: Blobless GitHub clones (`sample_round=2`, `N=5000`) for TheStack Churn & Age
-- **Status:** accepted
-- **Decision:** Use `scripts/mine_thestack_history.py` with blobless GitHub clones (`git clone --filter=blob:none --no-checkout`) against `max_stars_repo_name` / `max_stars_repo_head_hexsha` / `max_stars_repo_path` at snapshot `2023-03-01` across all `N=5000` Round 1 TheStack files (`sample_round=2`, `seed=43`, cached in `data/cache/thestack_history_cache.jsonl`), achieving `4,472/5,000` (`89.44%`) resolved histories (`84.2%–95.6%` across all 16 strata).
-- **Why:** Approved by user (`Q-010`) because WoC API key generation is unavailable and the Software Heritage Archive anonymous REST API (`120 req/hr`, no path-filtered log) cannot practically resolve per-file history at scale.
-- **Affected files:** `scripts/mine_thestack_history.py`, `scripts/compare_metrics.py`, `results/history_coverage.csv`.
+- **Status:** accepted (Supersedes: D-001)
+- **Decision:** Use `scripts/mine_thestack_history.py` with blobless GitHub clones (`git clone --filter=blob:none --no-checkout`) against `max_stars_repo_name` / `max_stars_repo_head_hexsha` / `max_stars_repo_path` at snapshot `2023-03-01` across all `N=5000` Round 1 TheStack files (`sample_round=2`, `seed=43`, cached in `data/cache/thestack_history_cache.jsonl`), achieving `4,472/5,000` (`89.44%`) resolved histories (`84.2%–95.6%` across all 16 strata). Replace `datasets/WorldOfCode/intent.md` with `datasets/GitHubHistory/intent.md`.
+- **Why:** Approved by user (`Q-010`) because WoC API key generation was unavailable and the Software Heritage Archive anonymous REST API (`120 req/hr`, no path-filtered log) cannot practically resolve per-file history at scale.
+- **Affected files:** `GEMINI.md`, `README.md`, `datasets/GitHubHistory/intent.md`, `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, `scripts/mine_thestack_history.py`, `scripts/compute_metrics.py`, `scripts/compare_metrics.py`, `results/history_coverage.csv`.
 
 ## D-011: Adaptive 10–20 nonzero bucket histogram binning in Figure 1
 - **Status:** accepted
-- **Decision:** Keep full 40-bin log scaling for Source Code Size, and use `choose_histogram_bins` in `scripts/plot_distributions.py` for all other Figure 1 panels to target `10–20` nonzero populated bins (zooming upper bounds to `[100, 99.5, 99, 98, 95, 90, 85, 80]` percentiles and annotating excluded tail counts).
-- **Why:** Requested by user to keep heavily right-skewed panels legible without single-bar compression; ECDFs (Figure 2) and KS/Wasserstein stats remain computed over full unclipped distributions.
+- **Decision:** Keep full 40-bin log scaling for Source Code Size, and use `choose_histogram_bins` in `scripts/plot_distributions.py` for all other Figure 1 panels to target `10–20` nonzero populated bins (zooming upper bounds to `[100, 99.5, 99, 98, 95, 90, 85, 80]` percentiles and annotating excluded tail counts without showing a `"nonzero bins"` label on the plot).
+- **Why:** Requested by user to keep heavily right-skewed panels legible without visual clutter; ECDFs (Figure 2) and KS/Wasserstein stats remain computed over full unclipped distributions.
 - **Affected files:** `scripts/plot_distributions.py`, `figures/captions.md`.
+
+## D-012: Dedicated Round 3 `N=5,000` Tier A/B Readability sample for TheStack
+- **Status:** accepted
+- **Decision:** Draw `sample_round=3` (`data/samples/thestack_sample_3.parquet`, `seed=44`, `3` shards/stratum) restricted to the 7 Tier A/B Cognitive Complexity languages in TheStack (`c`, `c++`, `go`, `java`, `javascript`, `python`, `typescript`, with `.tsx` dispatched to `tree-sitter-typescript`'s TSX grammar), scoring `4,189/5,000` (`83.8%`) files into `data/metrics/source_code_metrics_round3.csv` and routing `readability` through it in `compare_metrics.py` / `plot_distributions.py`.
+- **Why:** Approved by user because Round 1's top-15 shards contained `55.1%` non-code formats (`JSON`, `HTML`, `CSV`, `Text`, `XML`, `Markdown`, `Jupyter Notebook`, `CSS`) plus `Julia`/`PHP`/`C#`, yielding only `874` scored source-code Readability files.
+- **Affected files:** `scripts/sample_thestack.py`, `scripts/compute_metrics.py`, `scripts/compare_metrics.py`, `docs/figure_explanations.md`, `README.md`.
+
+## D-013: Shift GitSkills snapshot date from `2026-07-20` to `2026-07-24`
+- **Status:** accepted (refines D-006)
+- **Decision:** Set `--skills-snapshot-date` default to `2026-07-24` UTC (the day after GitSkills' latest recorded `last_commit_at`, `2026-07-23T21:24:27Z`) instead of `2026-07-20` (`mining_runs` discovery end date).
+- **Why:** Approved by user because GitSkills' commit-history enrichment ran 3 days past discovery; shifting the snapshot date preserves exact relative distances between all files while eliminating all 43 negative ages without clipping.
+- **Affected files:** `scripts/sample_gitskills.py`, `scripts/compute_metrics.py`, `scripts/plot_distributions.py`, `docs/figure_explanations.md`, `README.md`.

@@ -6,8 +6,8 @@ To resolve: draft a proposal that closes the question, logs a decision, and upda
 > Note: `GEMINI.md` now aligns on `open-questions.md` (some skill files still mention `questions.md`).
 
 ## Q-001: World of Code (WoC) access route and placeholder cleanup
-- **Status:** resolved (decision D-001)
-- **Resolution:** Confirmed Dataset 3 is World of Code (`python-woc` to be installed); renamed `datasets/unknown3rdDataset(rename)/` to `datasets/WorldOfCode/`, updated `GEMINI.md` and `intent.md` files. Specific WoC API credentials (`WOC_BASE_URL` / `WOC_API_KEY`) or SSH route are tracked under `Q-010`.
+- **Status:** resolved (decision D-001; later superseded by D-010)
+- **Resolution:** Initially confirmed Dataset 3 as World of Code; later superseded by blobless GitHub clones (`datasets/GitHubHistory/intent.md`, `D-010`) under `Q-010`.
 
 ## Q-002: Stratification variables, target sample size (`N=5000` vs `5,000-10,000`), and `HF_TOKEN` access
 - **Status:** resolved (decision D-002)
@@ -49,3 +49,11 @@ To resolve: draft a proposal that closes the question, logs a decision, and upda
 ## Q-011: Gated access for `bigcode/the-stack` on Hugging Face
 - **Status:** resolved
 - **Resolution:** Dataset access terms approved; `sample_thestack.py` and `probe_schemas.py` now read `bigcode/the-stack` cleanly via `.env`.
+
+## Q-012: Low source-code Readability sample size (`n=874`) in Round 1
+- **Status:** resolved (decision D-012)
+- **Resolution:** Drew a dedicated `N=5,000` Round 3 sample restricted to the 7 Tier A/B languages (`c`, `c++`, `go`, `java`, `javascript`, `python`, `typescript`), increasing scored source-code Readability datapoints from `874` to `4,189` (`83.8%`).
+
+## Q-013: Negative GitSkills ages (`43` files) at `2026-07-20` snapshot date
+- **Status:** resolved (decision D-013)
+- **Resolution:** Shifted `--skills-snapshot-date` from `2026-07-20` to `2026-07-24` UTC (day after GitSkills' latest commit at `2026-07-23T21:24:27Z`), preserving exact relative distances with `0` negative ages and no clipping.

@@ -13,11 +13,11 @@
 - **Churn (Overarching Metric):**
   - **Concrete Metric:** Revision count per file
   - **Extraction Strategy:** Extract `commit_count` from GitSkills `artifacts` (leaving null-history rows as `NaN` without imputation and reporting per-stratum coverage).
-  - **Downstream Comparison:** Direct comparison of distributions (raw histograms, KS ECDF, Wasserstein) against TheStack + World of Code revision counts.
+  - **Downstream Comparison:** Direct comparison of distributions (raw histograms, KS ECDF, Wasserstein) against TheStack + blobless GitHub clone revision counts.
 - **Age (Overarching Metric):**
   - **Concrete Metric:** Days since last revision
   - **Extraction Strategy:** Compute days between `last_commit_at` and GitSkills' collection snapshot date from `mining_runs` (July 2026).
-  - **Downstream Comparison:** Direct comparison of distributions (raw histograms, KS ECDF, Wasserstein) against TheStack + World of Code age.
+  - **Downstream Comparison:** Direct comparison of distributions (raw histograms, KS ECDF, Wasserstein) against TheStack + blobless GitHub clone age.
 - **Clone Coverage (Overarching Metric):**
   - **Concrete Metric:** Near-duplicate similarity (`max_jaccard`) and near-duplicate share (`is_near_dup`), plus supplementary `exact_copies` group count
   - **Extraction Strategy:** Compute lowercase 5-word shingles on sampled representatives, run all-pairs MinHash (`num_perm=256`, `seed=1`) with exact Jaccard recomputation above `tau - 0.05` (`tau=0.80`, sensitivity at `tau in {0.7, 0.8, 0.9}` and `--min-tokens 50`). Separately record corpus-wide exact copy counts (`GROUP BY` content hash / `entry_sha`) since representatives exclude exact duplicates by construction.

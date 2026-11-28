@@ -245,22 +245,34 @@ def load_metric_frames(
     metrics_dir: Path,
     *,
     use_round2_history: bool = True,
+    use_round3_readability: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, bool]]:
-    """Load source_code and skills metric tables with consistent Round 2 history pooling."""
+    """Load source_code and skills metric tables with consistent Round 2/3 pooling."""
     code_path = metrics_dir / "source_code_metrics.csv"
     code_r2_path = metrics_dir / "source_code_metrics_round2.csv"
+    code_r3_path = metrics_dir / "source_code_metrics_round3.csv"
     skills_path = metrics_dir / "skills_metrics.csv"
     skills_r2_path = metrics_dir / "skills_metrics_round2.csv"
 
     code_df = pd.read_csv(code_path) if code_path.exists() else pd.DataFrame()
     skills_df = pd.read_csv(skills_path) if skills_path.exists() else pd.DataFrame()
-    meta = {"skills_round2_history_used": False, "code_round2_history_used": False}
+    meta = {
+        "skills_round2_history_used": False,
+        "code_round2_history_used": False,
+        "code_round3_readability_used": False,
+    }
 
     if use_round2_history and code_r2_path.exists() and not code_df.empty:
         c_r2_df = pd.read_csv(code_r2_path)
         if not c_r2_df.empty and {"churn", "age_days"}.issubset(c_r2_df.columns):
             code_df.attrs["history_override_df"] = c_r2_df
             meta["code_round2_history_used"] = True
+
+    if use_round3_readability and code_r3_path.exists() and not code_df.empty:
+        c_r3_df = pd.read_csv(code_r3_path)
+        if not c_r3_df.empty and "readability" in c_r3_df.columns:
+            code_df.attrs["readability_override_df"] = c_r3_df
+            meta["code_round3_readability_used"] = True
 
     if use_round2_history and skills_r2_path.exists() and not skills_df.empty:
         r2_df = pd.read_csv(skills_r2_path)
@@ -279,6 +291,10 @@ def metric_series(df: pd.DataFrame, column: str) -> np.ndarray:
         hist_df = df.attrs["history_override_df"]
         if column in hist_df.columns:
             return hist_df[column].values
+    if column == "readability" and "readability_override_df" in df.attrs:
+        read_df = df.attrs["readability_override_df"]
+        if column in read_df.columns:
+            return read_df[column].values
     return df[column].values
 
 
@@ -292,6 +308,7 @@ def run_comparisons(
 ) -> pd.DataFrame:
     rows: list[dict[str, Any]] = []
     used_code_r2_hist = "history_override_df" in code_df.attrs
+    used_code_r3_read = "readability_override_df" in code_df.attrs
     used_r2_hist = "history_override_df" in skills_df.attrs
     for idx, spec in enumerate(METRICS_SPEC):
         code_vals = metric_series(code_df, spec.column)
@@ -309,6 +326,8 @@ def run_comparisons(
             notes.append("incomplete_corpus_data")
         if used_code_r2_hist and spec.column in ("churn", "age_days"):
             notes.append("code_sample_round2_used")
+        if used_code_r3_read and spec.column == "readability":
+            notes.append("code_sample_round3_readability_used")
         if used_r2_hist and spec.column in ("churn", "age_days"):
             notes.append("skills_sample_round2_used")
         if not spec.same_unit:

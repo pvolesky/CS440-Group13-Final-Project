@@ -236,18 +236,7 @@ def plot_fig1_histograms(
                 ax.text(
                     0.97,
                     0.95,
-                    f">{_format_bound(hi_val)}: {tail_n:,} ({tail_pct:.1f}%)\n{nz_bins} nonzero bins",
-                    transform=ax.transAxes,
-                    ha="right",
-                    va="top",
-                    fontsize=6.2,
-                    bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.85, edgecolor="0.8"),
-                )
-            else:
-                ax.text(
-                    0.97,
-                    0.95,
-                    f"{nz_bins} nonzero bins",
+                    f">{_format_bound(hi_val)}: {tail_n:,} ({tail_pct:.1f}%)",
                     transform=ax.transAxes,
                     ha="right",
                     va="top",
@@ -478,13 +467,13 @@ def write_captions(
     demo: bool,
 ) -> None:
     tag = " [DEMO SYNTHETIC DATA]" if demo else ""
-    skills_snap = manifest.get("skills_snapshot_date", "2026-07-20")
+    skills_snap = manifest.get("skills_snapshot_date", "2026-07-24")
     code_snap = manifest.get("code_snapshot_date", "2023-03-01")
 
     lines = [
         f"# Figure Captions{tag}",
         "",
-        f"- **Snapshot dates:** GitSkills = `{skills_snap}`; TheStack/WoC = `{code_snap}`.",
+        f"- **Snapshot dates:** GitSkills = `{skills_snap}`; TheStack = `{code_snap}`.",
         f"- **Cross-unit metrics:** Size (`non-blank LOC` vs. `tokens`) and Readability (`cognitive complexity` vs. `conditional+constraint density`).",
         "- **Statistical note:** \"95% confidence\" indicates a two-sample Kolmogorov-Smirnov test at `alpha = 0.05` (with Holm adjustment across the 5 tests).",
         "",

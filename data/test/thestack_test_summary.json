@@ -2,8 +2,8 @@
   "corpus": "source_code",
   "repo_id": "bigcode/the-stack",
   "revision_sha": "153f6301d232928d7f90d09b37fceb4fadc2c950",
-  "sample_round": 1,
-  "seed": 42,
+  "sample_round": 3,
+  "seed": 44,
   "snapshot_date": "2023-03-01",
   "n_requested": 100,
   "n_returned": 100,
@@ -17,22 +17,13 @@
     "max_stars_repo_path": 0.0
   },
   "allocation_by_stratum": {
-    "json": 7,
-    "html": 7,
-    "javascript": 7,
-    "csv": 6,
-    "text": 6,
-    "xml": 6,
-    "java": 6,
-    "markdown": 6,
-    "c": 6,
-    "c++": 6,
-    "python": 6,
-    "php": 6,
-    "jupyter-notebook": 6,
-    "css": 6,
-    "c-sharp": 6,
-    "other": 7
+    "c": 14,
+    "c++": 14,
+    "go": 14,
+    "java": 15,
+    "javascript": 15,
+    "python": 14,
+    "typescript": 14
   },
-  "output_file": "data/test/thestack_test_sample_1.parquet"
+  "output_file": "data/test/thestack_test_sample_3.parquet"
 }
