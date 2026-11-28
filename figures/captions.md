@@ -5,7 +5,7 @@
 - **Statistical note:** "95% confidence" indicates a two-sample Kolmogorov-Smirnov test at `alpha = 0.05` (with Holm adjustment across the 5 tests).
 
 ## Figure 1 (`fig1_histograms`)
-Raw per-file binned histograms (counts) across the five metrics for Source Code (`#0072B2`) and Agent Skills (`#D55E00`). Binning rules: size/Source Code: log 40; size/Agent Skills: 16 bins ≤15,227 (16 nz); churn/Source Code: 13 bins ≤13 (13 nz); churn/Agent Skills: 19 bins ≤19 (19 nz); age/Source Code: 20 bins ≤10,162 (14 nz); age/Agent Skills: 16 bins ≤253 (16 nz); clone_coverage/Source Code: 20 bins ≤0.984 (20 nz); clone_coverage/Agent Skills: 16 bins ≤0.035 (10 nz); readability/Source Code: 20 bins ≤20 (20 nz); readability/Agent Skills: 16 bins ≤0.033 (16 nz).
+Raw per-file binned histograms (counts) across the five metrics for Source Code (`#0072B2`) and Agent Skills (`#D55E00`). Binning rules: size/Source Code: log 40; size/Agent Skills: log 40; churn/Source Code: 13 bins ≤13 (13 nz); churn/Agent Skills: 19 bins ≤19 (19 nz); age/Source Code: 20 bins ≤10,162 (14 nz); age/Agent Skills: 16 bins ≤253 (16 nz); clone_coverage/Source Code: 20 bins ≤0.984 (20 nz); clone_coverage/Agent Skills: 16 bins ≤0.035 (10 nz); readability/Source Code: 20 bins ≤20 (20 nz); readability/Agent Skills: 16 bins ≤0.033 (16 nz).
 
 ## Figure 2 (`fig2_ecdf_ks`)
 Empirical cumulative distribution functions (ECDFs) with two-sample KS `D` statistics, `p`-values at `alpha = 0.05`, and dashed lines at `ks_D_location`.

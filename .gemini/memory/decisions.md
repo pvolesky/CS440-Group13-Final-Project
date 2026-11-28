@@ -71,11 +71,11 @@ Template:
 - **Why:** Approved by user (`Q-010`) because WoC API key generation was unavailable and the Software Heritage Archive anonymous REST API (`120 req/hr`, no path-filtered log) cannot practically resolve per-file history at scale.
 - **Affected files:** `GEMINI.md`, `README.md`, `datasets/GitHubHistory/intent.md`, `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, `scripts/mine_thestack_history.py`, `scripts/compute_metrics.py`, `scripts/compare_metrics.py`, `results/history_coverage.csv`.
 
-## D-011: Adaptive 10–20 nonzero bucket histogram binning in Figure 1
+## D-011: Symmetric transformations & adaptive 10–20 nonzero bucket histogram binning in Figure 1
 - **Status:** accepted
-- **Decision:** Keep full 40-bin log scaling for Source Code Size, and use `choose_histogram_bins` in `scripts/plot_distributions.py` for all other Figure 1 panels to target `10–20` nonzero populated bins (zooming upper bounds to `[100, 99.5, 99, 98, 95, 90, 85, 80]` percentiles and annotating excluded tail counts without showing a `"nonzero bins"` label on the plot).
-- **Why:** Requested by user to keep heavily right-skewed panels legible without visual clutter; ECDFs (Figure 2) and KS/Wasserstein stats remain computed over full unclipped distributions.
-- **Affected files:** `scripts/plot_distributions.py`, `figures/captions.md`.
+- **Decision:** Keep the same x-axis transformation across both corpora in every Figure 1 row: full 40-bin log scaling for **both** Source Code Size (`non-blank LOC`) and Agent Skills Size (`tokens`), and linear `choose_histogram_bins` (`10–20` nonzero bins, zooming upper bounds to `[100, 99.5, 99, 98, 95, 90, 85, 80]` percentiles with excluded tail annotations and no `"nonzero bins"` label) for Churn, Age, Clone Coverage, and Readability. In Figure 2, use plain metric names as titles (`Size`, `Churn`, `Age`, `Clone Coverage`, `Readability`) and move unit/log-scale labels to the x-axis.
+- **Why:** Requested by user so paired corpora in Figure 1 are compared on matching scales and Figure 2 titles/x-axes stay clean and descriptive; ECDFs (Figure 2) and KS/Wasserstein stats remain computed over full unclipped distributions.
+- **Affected files:** `scripts/plot_distributions.py`, `figures/captions.md`, `docs/figure_explanations.md`.
 
 ## D-012: Dedicated Round 3 `N=5,000` Tier A/B Readability sample for TheStack
 - **Status:** accepted
