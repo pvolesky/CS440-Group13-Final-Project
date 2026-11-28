@@ -35,6 +35,7 @@ from sampling_utils import (
 REPO_ID = "bigcode/the-stack"
 DEFAULT_SNAPSHOT_DATE = "2023-03-01"
 SHARD_CACHE_PATH = Path("data/cache/thestack_shards.json")
+TIER_AB_LANGUAGES = ("c", "c++", "go", "java", "javascript", "python", "typescript")
 
 SELECTED_COLUMNS = [
     "content",
@@ -65,7 +66,10 @@ def _list_lang_shards(api: HfApi, token: str, lang: str) -> tuple[str, list[str]
 
 
 def _discover_language_shards(
-    api: HfApi, token: str, top_k_langs: int
+    api: HfApi,
+    token: str,
+    top_k_langs: int,
+    allowed_languages: list[str] | None = None,
 ) -> tuple[str, dict[str, list[str]], dict[str, int]]:
     info = api.dataset_info(REPO_ID, token=token)
     revision_sha = info.sha
@@ -102,11 +106,21 @@ def _discover_language_shards(
         )
         print(f"[TheStack] Cached shard map for {len(shards_by_lang)} languages", flush=True)
 
+    if allowed_languages:
+        allowed_set = {lg.strip().lower() for lg in allowed_languages}
+        strata_shards = {
+            lg: shards_by_lang[lg]
+            for lg in sorted(allowed_set)
+            if lg in shards_by_lang
+        }
+        pop_proxy = {s: len(paths) for s, paths in strata_shards.items()}
+        return revision_sha, strata_shards, pop_proxy
+
     ranked = sorted(shards_by_lang.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     top_langs = {k: v for k, v in ranked[:top_k_langs]}
     other_shards = [p for _, paths in ranked[top_k_langs:] for p in paths]
 
-    strata_shards: dict[str, list[str]] = dict(top_langs)
+    strata_shards = dict(top_langs)
     if other_shards:
         strata_shards["other"] = other_shards
 
@@ -163,6 +177,8 @@ def sample_thestack(
     test_dir: Path,
     out_format: str,
     is_test: bool,
+    allowed_languages: list[str] | None = None,
+    shards_per_stratum: int = 1,
 ) -> dict[str, Any]:
     token = os.getenv("HF_TOKEN")
     if not token:
@@ -189,11 +205,13 @@ def sample_thestack(
         raise
 
     revision_sha, strata_shards, pop_proxy = _discover_language_shards(
-        api, token, top_k_langs=top_k_langs
+        api, token, top_k_langs=top_k_langs, allowed_languages=allowed_languages
     )
 
     eff_floor = min(floor, max(1, n_samples // max(1, len(pop_proxy)))) if is_test else floor
-    alloc = allocate(pop_proxy, n_samples, floor=eff_floor)
+    # Scale shard counts to approximate row counts (~10k rows/shard) so allocate() never caps at shard count
+    alloc_pop = {s: max(c * 10_000, eff_floor) for s, c in pop_proxy.items()}
+    alloc = allocate(alloc_pop, n_samples, floor=eff_floor)
 
     rng = random.Random(seed)
     frames: list[pd.DataFrame] = []
@@ -205,11 +223,14 @@ def sample_thestack(
         picked_for_stratum: list[pd.DataFrame] = []
         used_info: list[dict[str, Any]] = []
         rows_remaining = target_n
+        n_target_shards = max(1, min(shards_per_stratum, len(shard_pool)))
+        per_shard_cap = (target_n + n_target_shards - 1) // n_target_shards
 
         for rel_path in shard_pool:
             if rows_remaining <= 0:
                 break
-            df_shard, rgs = _sample_from_shard(fs, rel_path, rows_remaining, seed, rng)
+            want_now = min(rows_remaining, per_shard_cap)
+            df_shard, rgs = _sample_from_shard(fs, rel_path, want_now, seed, rng)
             used_info.append({"shard": rel_path, "row_groups": rgs})
             if not df_shard.empty:
                 picked_for_stratum.append(df_shard)
@@ -303,8 +324,14 @@ def main() -> None:
     parser.add_argument("--samples", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--snapshot-date", default=DEFAULT_SNAPSHOT_DATE)
-    parser.add_argument("--sample-round", type=int, choices=[1, 2], default=1)
+    parser.add_argument("--sample-round", type=int, choices=[1, 2, 3], default=1)
     parser.add_argument("--top-k-langs", type=int, default=15)
+    parser.add_argument(
+        "--tier-ab-only",
+        action="store_true",
+        help="Restrict sampling to Tier A/B Cognitive Complexity languages (Python, JS, TS, Java, C, C++, Go).",
+    )
+    parser.add_argument("--shards-per-stratum", type=int, default=1)
     parser.add_argument("--floor", type=int, default=30)
     parser.add_argument("--test", action="store_true", help="Run ~100-row validation sample.")
     parser.add_argument("--out-dir", type=Path, default=Path("data/samples"))
@@ -314,6 +341,7 @@ def main() -> None:
 
     load_dotenv(".env")
     n_samples = 100 if args.test and args.samples == 5000 else args.samples
+    allowed_langs = list(TIER_AB_LANGUAGES) if args.tier_ab_only else None
     try:
         res = sample_thestack(
             n_samples=n_samples,
@@ -326,6 +354,8 @@ def main() -> None:
             test_dir=args.test_dir,
             out_format=args.format,
             is_test=args.test,
+            allowed_languages=allowed_langs,
+            shards_per_stratum=args.shards_per_stratum,
         )
     except PermissionError as exc:
         print(f"GATED ACCESS REQUIRED: {exc}", file=sys.stderr)

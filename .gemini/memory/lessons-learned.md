@@ -21,8 +21,8 @@ Template:
 
 ## L-003: GitSkills `last_commit_at` extends 3 days past `mining_runs.finished_at`
 - **Context:** Checking GitSkills commit date bounds before running Age calculations.
-- **What happened:** `mining_runs.finished_at` ends at `2026-07-20T22:26:56Z`, while `artifacts.last_commit_at` reaches `2026-07-23T21:24:27Z` (history was fetched slightly after discovery or reflects committer timezones).
-- **Takeaway:** Use `2026-07-20` as the `mining_runs` snapshot date and flag negative-age rows via `age_negative` / `ok_negative_age` without silently clipping.
+- **What happened:** `mining_runs.finished_at` ends at `2026-07-20T22:26:56Z`, while `artifacts.last_commit_at` reaches `2026-07-23T21:24:27Z` because GitSkills' history-enrichment pass ran 3 days after discovery.
+- **Takeaway:** Use `2026-07-24` UTC as the GitSkills snapshot date (`D-013`) so relative distances are preserved with zero negative ages (and still flag `age_negative` without clipping if an earlier date is ever passed).
 
 ## L-004: TheStack shard-level sampling vs. row-level uniform sampling
 - **Context:** Stratified sampling of `bigcode/the-stack` (`N=5000` across top-15 languages + `other`).
@@ -31,5 +31,20 @@ Template:
 
 ## L-005: Software Heritage Archive REST API limits vs. blobless Git clones
 - **Context:** Evaluating alternatives to World of Code (`Q-010`) for TheStack Churn and Age.
-- **What happened:** Probing `archive.softwareheritage.org/api/1/` returned HTTP 200 on `/content/`, `/revision/`, `/revision/.../log/`, and `/origin/.../visit/latest/`, but with a strict anonymous rate limit of `120 requests/hour` (`X-Ratelimit-Limit: 120`) and no path-filtered commit log endpoint (`-- <path>`). By contrast, `git clone --filter=blob:none --no-checkout` against GitHub succeeded on `16/20` random TheStack test repos in `20.03s` (~1 repo/sec, with 3 deleted/private repos failing fast and 1 large monorepo timing out at 20s).
-- **Takeaway:** SWH REST API cannot practically compute per-file Churn/Age for `N=5000` files under its 120 req/hr limit; blobless Git clones (already specified in `GEMINI.md`) are viable if the user approves mining via GitHub or a stratified subsample.
+- **What happened:** Probing `archive.softwareheritage.org/api/1/` returned HTTP 200 on `/content/`, `/revision/`, `/revision/.../log/`, and `/origin/.../visit/latest/`, but with a strict anonymous rate limit of `120 requests/hour` (`X-Ratelimit-Limit: 120`) and no path-filtered commit log endpoint (`-- <path>`). By contrast, `git clone --filter=blob:none --no-checkout` against GitHub resolved `4,472/5,000` (`89.44%`) files across all 16 strata.
+- **Takeaway:** SWH REST API cannot practically compute per-file Churn/Age at `N=5,000` under its 120 req/hr limit; blobless GitHub clones (`scripts/mine_thestack_history.py`, `D-010`) with resumable JSONL caching are fast and reliable.
+
+## L-006: TheStack Round 1 non-code dilution and C/C++ `tree-sitter` parse errors
+- **Context:** Computing SonarSource Cognitive Complexity on TheStack (`D-004`, `D-012`).
+- **What happened:** Over half (`55.1%`) of Round 1's top-15 shards were data/markup formats (`JSON`, `HTML`, `CSV`, `Text`, `XML`, `Markdown`, `Jupyter Notebook`, `CSS`), yielding only `874` scored files. Drawing a dedicated Round 3 Tier A/B sample (`N=5,000` across `c`, `c++`, `go`, `java`, `javascript`, `python`, `typescript`, dispatching `.tsx` to the TSX grammar) raised coverage to `4,189` (`83.8%`), with nearly all remaining parse errors concentrated in C (`537/748`) and C++ (`184/628`) due to preprocessor directives and macros.
+- **Takeaway:** Always stratify Readability across supported programming languages (`--tier-ab-only`), dispatch `.tsx` to `tree-sitter-typescript`'s TSX grammar, and report per-language parse error rates transparently.
+
+## L-007: Shard-count proxy must be scaled before `allocate()` when total shards < `N`
+- **Context:** Running `scripts/sample_thestack.py --tier-ab-only --samples 5000`.
+- **What happened:** The 7 Tier A/B languages have `1,715` total Parquet shards (`< 5,000`), so passing raw shard counts to `allocate()` capped the sample at `1,715` rows instead of `5,000`.
+- **Takeaway:** Scale shard counts by approximate rows per shard (`10,000`) before calling `allocate()` in `scripts/sample_thestack.py`, while recording raw shard counts in the manifest.
+
+## L-008: Preserve cross-corpus rows when running single-corpus Phase 2A updates
+- **Context:** Re-running `scripts/compute_metrics.py --corpus skills` or `--corpus source_code` independently.
+- **What happened:** Writing `results/clone_coverage_sensitivity.csv` or `results/history_coverage.csv` directly overwrote rows belonging to the other corpus.
+- **Takeaway:** Merge and replace only the active corpus/round rows in `results/clone_coverage_sensitivity.csv` and `results/history_coverage.csv` inside `scripts/compute_metrics.py` and `scripts/mine_thestack_history.py`.

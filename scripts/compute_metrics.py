@@ -7,8 +7,8 @@ computes all available metrics per Decisions D-003 through D-008:
   Readability (expanded lexicon density).
 - TheStack (`source_code`): Size (sloc_nonblank), Clone Coverage (all-pairs
   MinHash + exact Jaccard), Readability (Tier A/B SonarSource Cognitive
-  Complexity), plus Churn/Age via World of Code when `WOC_API_KEY` is configured
-  (otherwise `NaN` with `history_status = "pending_woc_api_key"`).
+  Complexity). Churn/Age are mined separately via blobless GitHub clones in
+  `scripts/mine_thestack_history.py` (`data/metrics/source_code_metrics_round2.csv`).
 
 Writes Phase 2 data contract outputs:
 - `data/metrics/skills_metrics.csv`
@@ -189,6 +189,7 @@ def compute_source_code_metrics(
     num_perm: int,
     seed: int,
     min_tokens: int,
+    skip_clone_coverage: bool = False,
 ) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
     texts = [None if pd.isna(x) else str(x) for x in sample_df["content"].tolist()]
     slocs = [count_nonblank_lines(t) for t in texts]
@@ -209,9 +210,14 @@ def compute_source_code_metrics(
         }
     )
 
-    # Readability: Tier A/B cognitive complexity only (D-004)
+    # Readability: Tier A/B cognitive complexity only (D-004), dispatching .tsx to TSX grammar
     langs = sample_df["lang"].tolist() if "lang" in sample_df.columns else sample_df["stratum"].tolist()
-    cc_results = [compute_cognitive_complexity(t, lg) for t, lg in zip(texts, langs)]
+    exts = sample_df["ext"].tolist() if "ext" in sample_df.columns else [None] * len(langs)
+    effective_langs = [
+        "tsx" if (ext is not None and str(ext).strip().lower().lstrip(".") == "tsx") else lg
+        for lg, ext in zip(langs, exts)
+    ]
+    cc_results = [compute_cognitive_complexity(t, lg) for t, lg in zip(texts, effective_langs)]
     cc_scores = np.array([r.score for r in cc_results], dtype=float)
     out["readability"] = cc_scores
     out["readability_unit"] = "cognitive_complexity"
@@ -227,55 +233,58 @@ def compute_source_code_metrics(
     )
     out["lexicon_version"] = "none"
 
-    # Churn & Age via WoC (deferred while WOC_API_KEY is unset per Q-010)
-    woc_key = os.getenv("WOC_API_KEY")
-    if not woc_key:
-        out["churn"] = np.nan
-        out["age_days"] = np.nan
-        out["age_negative"] = False
-        out["history_source"] = "woc"
-        out["history_status"] = "pending_woc_api_key"
-        out["snapshot_date"] = snapshot_date
-    else:
-        raise NotImplementedError(
-            "WOC_API_KEY detected; run the dedicated WoC lineage lookup script first."
-        )
+    # Churn & Age for TheStack are mined via blobless GitHub clones in scripts/mine_thestack_history.py (D-010)
+    out["churn"] = np.nan
+    out["age_days"] = np.nan
+    out["age_negative"] = False
+    out["history_source"] = "github_blobless_clone"
+    out["history_status"] = "mined_in_round2_script"
+    out["snapshot_date"] = snapshot_date
 
-    cc_main, sens_0 = compute_clone_coverage(
-        out["file_id"].tolist(),
-        texts,
-        "source_code",
-        k=k,
-        tau=tau,
-        num_perm=num_perm,
-        seed=seed,
-        min_tokens=min_tokens,
-        tau_sweep=(0.70, 0.80, 0.90),
-    )
-    out["max_jaccard"] = cc_main["max_jaccard"].values
-    out["nearest_id"] = cc_main["nearest_id"].values
-    out["n_near_dups"] = cc_main["n_near_dups"].values
-    out["is_near_dup"] = cc_main["is_near_dup"].values
-    out["clone_group_id"] = cc_main["clone_group_id"].values
+    sens_rows: list[dict[str, Any]] = []
+    if skip_clone_coverage:
+        out["max_jaccard"] = np.nan
+        out["nearest_id"] = ""
+        out["n_near_dups"] = 0
+        out["is_near_dup"] = False
+        out["clone_group_id"] = -1
+    else:
+        cc_main, sens_0 = compute_clone_coverage(
+            out["file_id"].tolist(),
+            texts,
+            "source_code",
+            k=k,
+            tau=tau,
+            num_perm=num_perm,
+            seed=seed,
+            min_tokens=min_tokens,
+            tau_sweep=(0.70, 0.80, 0.90),
+        )
+        out["max_jaccard"] = cc_main["max_jaccard"].values
+        out["nearest_id"] = cc_main["nearest_id"].values
+        out["n_near_dups"] = cc_main["n_near_dups"].values
+        out["is_near_dup"] = cc_main["is_near_dup"].values
+        out["clone_group_id"] = cc_main["clone_group_id"].values
+        sens_rows.extend(sens_0)
+
+        other_mt = 50 if min_tokens == 0 else 0
+        _, sens_other = compute_clone_coverage(
+            out["file_id"].tolist(),
+            texts,
+            "source_code",
+            k=k,
+            tau=tau,
+            num_perm=num_perm,
+            seed=seed,
+            min_tokens=other_mt,
+            tau_sweep=(0.70, 0.80, 0.90),
+        )
+        sens_rows.extend(sens_other)
+
     out["exact_copies"] = np.nan
     out["k"] = k
     out["tau"] = tau
     out["num_perm"] = num_perm
-
-    sens_rows: list[dict[str, Any]] = list(sens_0)
-    other_mt = 50 if min_tokens == 0 else 0
-    _, sens_other = compute_clone_coverage(
-        out["file_id"].tolist(),
-        texts,
-        "source_code",
-        k=k,
-        tau=tau,
-        num_perm=num_perm,
-        seed=seed,
-        min_tokens=other_mt,
-        tau_sweep=(0.70, 0.80, 0.90),
-    )
-    sens_rows.extend(sens_other)
 
     return out, sens_rows
 
@@ -288,13 +297,14 @@ def main() -> None:
     parser.add_argument("--corpus", choices=["skills", "source_code", "all"], default="all")
     parser.add_argument("--tokenizer", default="cl100k_base")
     parser.add_argument("--lexicon-version", default=LEXICON_VERSION)
-    parser.add_argument("--skills-snapshot-date", default="2026-07-20")
+    parser.add_argument("--skills-snapshot-date", default="2026-07-24")
     parser.add_argument("--code-snapshot-date", default="2023-03-01")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--tau", type=float, default=0.80)
     parser.add_argument("--num-perm", type=int, default=256)
     parser.add_argument("--min-tokens", type=int, default=0)
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--only-round3", action="store_true", help="Compute only TheStack Round 3 Tier A/B readability.")
     parser.add_argument("--test", action="store_true", help="Run on data/test/*_test_sample_1.parquet.")
     args = parser.parse_args()
 
@@ -345,7 +355,12 @@ def main() -> None:
                 round2_df=df2,
             )
             skills_out.to_csv(out_dir / "skills_metrics.csv", index=False)
-            cov_df.to_csv(args.results_dir / "history_coverage.csv", index=False)
+            cov_path = args.results_dir / "history_coverage.csv"
+            if cov_path.exists():
+                old_cov = pd.read_csv(cov_path)
+                old_cov = old_cov[~old_cov["corpus_round"].isin(cov_df["corpus_round"].unique())]
+                cov_df = pd.concat([cov_df, old_cov], ignore_index=True)
+            cov_df.to_csv(cov_path, index=False)
             if df2 is not None and not df2.empty:
                 skills_r2, _, _ = compute_skills_metrics(
                     df2,
@@ -375,23 +390,45 @@ def main() -> None:
             if args.test
             else args.samples_dir / "thestack_sample_1.parquet"
         )
-        if p1.exists():
-            df_c = pd.read_parquet(p1)
-            code_out, sens_c = compute_source_code_metrics(
-                df_c,
+        p3 = (
+            Path("data/test/thestack_test_sample_3.parquet")
+            if args.test
+            else args.samples_dir / "thestack_sample_3.parquet"
+        )
+        if not args.only_round3:
+            if p1.exists():
+                df_c = pd.read_parquet(p1)
+                code_out, sens_c = compute_source_code_metrics(
+                    df_c,
+                    snapshot_date=args.code_snapshot_date,
+                    k=args.k,
+                    tau=args.tau,
+                    num_perm=args.num_perm,
+                    seed=args.seed,
+                    min_tokens=args.min_tokens,
+                )
+                code_out.to_csv(out_dir / "source_code_metrics.csv", index=False)
+                sens_all.extend(sens_c)
+                manifest["corpora"]["source_code"] = {"rows_round1": int(len(code_out))}
+                print(f"[TheStack] Wrote {len(code_out)} rows to {out_dir / 'source_code_metrics.csv'}")
+            else:
+                print(f"[TheStack] Sample not found at {p1}; skipping.")
+
+        if p3.exists():
+            df_c3 = pd.read_parquet(p3)
+            code_r3, _ = compute_source_code_metrics(
+                df_c3,
                 snapshot_date=args.code_snapshot_date,
                 k=args.k,
                 tau=args.tau,
                 num_perm=args.num_perm,
                 seed=args.seed,
                 min_tokens=args.min_tokens,
+                skip_clone_coverage=True,
             )
-            code_out.to_csv(out_dir / "source_code_metrics.csv", index=False)
-            sens_all.extend(sens_c)
-            manifest["corpora"]["source_code"] = {"rows_round1": int(len(code_out))}
-            print(f"[TheStack] Wrote {len(code_out)} rows to {out_dir / 'source_code_metrics.csv'}")
-        else:
-            print(f"[TheStack] Sample not found at {p1}; skipping.")
+            code_r3.to_csv(out_dir / "source_code_metrics_round3.csv", index=False)
+            manifest["corpora"].setdefault("source_code", {})["rows_round3_readability"] = int(len(code_r3))
+            print(f"[TheStack] Wrote {len(code_r3)} Tier A/B rows to {out_dir / 'source_code_metrics_round3.csv'}")
 
     sens_path = args.results_dir / "clone_coverage_sensitivity.csv"
     if sens_all:

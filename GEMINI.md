@@ -19,8 +19,8 @@
 - The stratified samples will provide a snapshot of the dataset history our research uses as a premise. This will allow for understandable and reproducible results. Don't download the full datasets, query and filter remotely to decide on the stratified sample and then download only the sampled rows and required fields for analysis. Make sure to keep identifying fields, such as a hash, if present.
 1. **GitSkills:** https://huggingface.co/datasets/mvaccargiu/gitskills (Agent skills: Size [Tokens], Clone Coverage, Churn, Age, and Readability)
 2. **TheStack:** https://huggingface.co/datasets/bigcode/the-stack (Source code: Size [Non-blank LOC], Clone Coverage, Churn*, Age*, and Readability)
-3. **World of Code:** https://worldofcode.org/ (Source code: Churn* and Age*)
-<br>*requires multiple datasets
+3. **GitHub Blobless Clones (`git clone --filter=blob:none --no-checkout`):** Upstream GitHub repositories referenced by TheStack's canonical `max_stars_repo_*` fields (Source code: Churn* and Age*, superseding World of Code per `D-010`)
+<br>*requires pairing TheStack metadata with upstream Git history
 
 
 ## Metric Specifications
@@ -28,10 +28,10 @@
    - **Source Code (TheStack):** Number of non-blank lines of code per file (SLOC). Do not compute token counts for source code.
    - **Agent Skills (GitSkills):** Token count per skill file using a standard tokenizer (`tiktoken` `cl100k_base`). Do not compute lines of code for skills.
 2. **Churn:**
-   - **Source Code (TheStack):** Revision count per file using World of Code paired with TheStack dataset
+   - **Source Code (TheStack):** Revision count per file via blobless GitHub clones (`git log` at `max_stars_repo_head_hexsha` / snapshot date `2023-03-01`)
    - **Agent Skills (GitSkills):** Revision count per file using "commit_count" field
 3. **Age:**
-   - **Source Code (TheStack):** Days since last revision using World of Code paired with TheStack dataset
+   - **Source Code (TheStack):** Days since last revision at snapshot date `2023-03-01` via blobless GitHub clones paired with TheStack
    - **Agent Skills (GitSkills):** Days since last revision using "last_commit_at" field
 4. **Clone Coverage:** 
    - **Source Code (TheStack):** Code duplication using the Jaccard similarity of the dataset to find near-duplicates
@@ -50,7 +50,7 @@
 - Analyze which established software engineering metrics (Size, Churn, Age, Clone Coverage, Readability) have meaningful equivalents for agent skills, and compare their empirical distributions against source code.
 - Build modular Python extraction scripts for each dataset to gather target variables into standardized tabular formats.
 - Gather Size (Tokens for GitSkills, Non-blank LOC for TheStack), Clone Coverage, and Readability from GitSkills and TheStack using remote streaming.
-- Gather Churn and Age from GitSkills and World of Code (paired with TheStack via blob hash and canonical repo identifiers).
+- Gather Churn and Age from GitSkills and blobless GitHub clones of canonical TheStack repositories (`max_stars_repo_*`).
 - Run statistical comparisons across representations representing the same overarching metric (Non-blank Lines of Code vs. Tokens for Size).
 - Generate publication-quality distribution graphs matching the Visualization section (histograms, KS ECDFs, min-max normalized overlap plots; violin/box plots optional) comparing source code distributions to skill distributions.
 

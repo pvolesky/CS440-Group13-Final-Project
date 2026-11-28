@@ -17,7 +17,6 @@ tree-sitter-java
 tree-sitter-c
 tree-sitter-cpp
 tree-sitter-go
-python-woc
 
 # Phase 2B: Statistical comparison & visualization
 numpy

@@ -12,11 +12,11 @@
   - **Downstream Comparison:** Normalized via min-max scaling and compared against GitSkills token counts (shape/ECDF/Wasserstein), plus raw binned histograms.
 - **Churn (Overarching Metric):**
   - **Concrete Metric:** All-time revision count per file
-  - **Extraction Strategy:** Pair sampled `hexsha` + `max_stars_repo_name` with World of Code (`datasets/WorldOfCode/intent.md`) via `python-woc`. Draw `sample_round=2` restricted to WoC-covered files only if Sample 1 coverage is insufficient.
+  - **Extraction Strategy:** Mine commit history for `max_stars_repo_name` / `max_stars_repo_head_hexsha` / `max_stars_repo_path` via blobless GitHub clones (`datasets/GitHubHistory/intent.md`, `scripts/mine_thestack_history.py`, decision `D-010`).
   - **Downstream Comparison:** Direct comparison of distributions (raw histograms, KS ECDF, Wasserstein) against GitSkills `commit_count`.
 - **Age (Overarching Metric):**
-  - **Concrete Metric:** Days since last revision at TheStack/WoC snapshot date
-  - **Extraction Strategy:** Compute days between the latest introducing commit timestamp from World of Code and TheStack/WoC freeze/cutoff date.
+  - **Concrete Metric:** Days since last revision at TheStack snapshot date (`2023-03-01`)
+  - **Extraction Strategy:** Compute days between the latest commit touching `max_stars_repo_path` (from blobless GitHub clones) and `2023-03-01`.
   - **Downstream Comparison:** Direct comparison of distributions (raw histograms, KS ECDF, Wasserstein) against GitSkills `last_commit_at` age.
 - **Clone Coverage (Overarching Metric):**
   - **Concrete Metric:** Near-duplicate similarity (`max_jaccard`) and near-duplicate share (`is_near_dup`)

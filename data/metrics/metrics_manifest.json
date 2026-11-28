@@ -6,9 +6,9 @@
   "clone_num_perm": 256,
   "clone_min_tokens": 0,
   "clone_seed": 1,
-  "skills_snapshot_date": "2026-07-20",
+  "skills_snapshot_date": "2026-07-24",
   "code_snapshot_date": "2023-03-01",
-  "script_git_commit": "bfd549e61bbb41e6d4e85f14d1aec9a4514c7286",
+  "script_git_commit": "3b470e4473f7ba874bdbf1f736c6b722c2425504",
   "corpora": {
     "skills": {
       "rows_round1": 5000,

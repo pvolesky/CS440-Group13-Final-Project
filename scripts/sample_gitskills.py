@@ -34,7 +34,7 @@ from sampling_utils import allocate, get_git_commit, write_manifest
 REPO_ID = "mvaccargiu/gitskills"
 ARTIFACTS_GLOB = f"hf://datasets/{REPO_ID}/data/artifacts/*.parquet"
 REPOS_GLOB = f"hf://datasets/{REPO_ID}/data/repos/*.parquet"
-DEFAULT_SNAPSHOT_DATE = "2026-07-20"
+DEFAULT_SNAPSHOT_DATE = "2026-07-24"
 
 PASS_B_COLUMNS = [
     "file_sha",
