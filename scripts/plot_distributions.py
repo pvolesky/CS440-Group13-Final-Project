@@ -74,8 +74,9 @@ def choose_histogram_bins(
 ) -> tuple[np.ndarray, bool, float, int, float | None]:
     """Choose histogram bins targeting 10-20 nonzero populated buckets.
 
-    For `keep_log_full=True` (Source Code Size), keeps the full-range 40-bin
-    log-spaced histogram. Otherwise zooms `hi` to the highest quantile in
+    For `keep_log_full=True` (Size panels for both corpora), keeps the
+    full-range 40-bin log-spaced histogram so both corpora share the same
+    log transformation. Otherwise zooms `hi` to the highest quantile in
     `[100, 99.5, 99, 98, 95, 90, 85, 80]` where 10-20 bins are nonzero and
     the bulk distribution is spread across the bins rather than collapsed into
     one bar with single-point outliers.
@@ -189,6 +190,13 @@ def plot_fig1_histograms(
     for row_idx, spec in enumerate(METRICS_SPEC):
         a = clean(metric_series(code_df, spec.column))
         b = clean(metric_series(skills_df, spec.column))
+        row_use_log = (
+            spec.key == "size"
+            and len(a) > 0
+            and len(b) > 0
+            and float(a.min()) > 0
+            and float(b.min()) > 0
+        )
 
         for col_idx, (vals, cname, color, unit) in enumerate(
             [
@@ -215,9 +223,8 @@ def plot_fig1_histograms(
                     _add_demo_watermark(ax)
                 continue
 
-            is_code_size = spec.key == "size" and cname == "Source Code"
             edges, is_log, hi_val, tail_n, zoom_q = choose_histogram_bins(
-                vals, keep_log_full=is_code_size
+                vals, keep_log_full=row_use_log
             )
             plot_vals = vals if is_log else vals[vals <= hi_val]
             counts, _ = np.histogram(plot_vals, bins=edges)
@@ -324,9 +331,8 @@ def plot_fig2_ecdf_ks(
 
         unit_str = spec.code_unit if spec.same_unit else f"{spec.code_unit} | {spec.skills_unit}"
         scale_str = " (log)" if is_log else ""
-        title_str = f"{spec.label}\n({unit_str})" if len(unit_str) > 16 else f"{spec.label} ({unit_str})"
-        ax.set_title(title_str)
-        ax.set_xlabel(f"Value{scale_str}" + ("" if spec.same_unit else "\n(diff. units - see Fig. 3)"))
+        ax.set_title(spec.label)
+        ax.set_xlabel(f"{unit_str}{scale_str}" + ("" if spec.same_unit else "\n(diff. units - see Fig. 3)"))
         ax.set_ylabel("ECDF")
         ax.set_ylim(0.0, 1.02)
         if demo:
