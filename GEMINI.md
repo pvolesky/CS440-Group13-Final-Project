@@ -7,7 +7,7 @@
 
 ## Persistent Memory
 - **README.md:** Update the README.md with relevant overarching details about 1. project overview, 2. repository structure, 3. how to run the code, and 4. results. Fill in these fields as they are populated and progressed.
-- **.gemini/memory/*:** Update the markdown files in .gemini/memory/ whenever a question is raised (questions.md), a question is answered or a decision is made (decisions.md), a lesson or persistent instruction is learned (lessons-learned.md), or an external reference is used to progress the project (references.md). Finally see project-status.md to understand the timeline for the project and the current status.
+- **.gemini/memory/*:** Update the markdown files in .gemini/memory/ whenever a question is raised (open-questions.md), a question is answered or a decision is made (decisions.md), a lesson or persistent instruction is learned (lessons-learned.md), or an external reference is used to progress the project (references.md). Finally see project-status.md to understand the timeline for the project and the current status.
 
 ## Existing Scripts & Modification Policy
 - **Prioritize and Reuse Existing Scripts:** Teammates have already authored foundational scripts in `scripts/` (e.g., `scripts/history_metrics.py`, `scripts/compare_history.py`). Gemini may leverage and integrate these existing scripts for producing final outputs.
@@ -15,18 +15,18 @@
 - **Major Changes Require User Approval:** Any major structural overhaul, algorithmic rewrite, or breaking change to existing scripts must be explicitly explained and brought to the user's attention for approval before making changes.
 
 ## Datasets
-- **Stratified Sampling:** Using the datasets listed below, we will get a N=5000 stratified sample for each dataset (2 stratified samples) that fairly represents each strata outlined below. Due to the required metadata for Churn and Age, an additional two stratified samples for source code and GitSkills is admissible if the first sample cannot cover those metrics properly.
+- **Stratified Sampling:** Using the datasets listed below, we will get a N=5000 stratified sample for each dataset (2 stratified samples) that fairly represents each strata outlined below (TheStack: `lang`—top-K languages plus `other`, optionally × size tercile—via seeded shard/row-group selection; GitSkills: unique-content representatives stratified by location class × history-availability flag, optionally × repo language/size tercile; proportional allocation with floor `30`). Due to the required metadata for Churn and Age, an additional two stratified samples for source code and GitSkills is admissible if the first sample cannot cover those metrics properly.
 - The stratified samples will provide a snapshot of the dataset history our research uses as a premise. This will allow for understandable and reproducible results. Don't download the full datasets, query and filter remotely to decide on the stratified sample and then download only the sampled rows and required fields for analysis. Make sure to keep identifying fields, such as a hash, if present.
 1. **GitSkills:** https://huggingface.co/datasets/mvaccargiu/gitskills (Agent skills: Size [Tokens], Clone Coverage, Churn, Age, and Readability)
-2. **TheStack:** https://huggingface.co/datasets/bigcode/the-stack (Source code: Size [LOC], Clone Coverage, Churn*, Age*, and Readability)
+2. **TheStack:** https://huggingface.co/datasets/bigcode/the-stack (Source code: Size [Non-blank LOC], Clone Coverage, Churn*, Age*, and Readability)
 3. **World of Code:** https://worldofcode.org/ (Source code: Churn* and Age*)
 <br>*requires multiple datasets
 
 
 ## Metric Specifications
 1. **Size:**
-   - **Source Code (TheStack):** Number of lines of code per file (LOC). 
-   - **Agent Skills (GitSkills):** Token count per skill file using a standard tokenizer.
+   - **Source Code (TheStack):** Number of non-blank lines of code per file (SLOC). Do not compute token counts for source code.
+   - **Agent Skills (GitSkills):** Token count per skill file using a standard tokenizer (`tiktoken` `cl100k_base`). Do not compute lines of code for skills.
 2. **Churn:**
    - **Source Code (TheStack):** Revision count per file using World of Code paired with TheStack dataset
    - **Agent Skills (GitSkills):** Revision count per file using "commit_count" field
@@ -37,8 +37,8 @@
    - **Source Code (TheStack):** Code duplication using the Jaccard similarity of the dataset to find near-duplicates
    - **Agent Skills (GitSkills):** Text duplication using the Jaccard similarity of the dataset to find near-duplicates
 5. **Readability:** 
-   - **Source Code (TheStack):** Evaluate cognitive complexity score 
-   - **Agent Skills (GitSkills):** Evaluate reading difficulty/structural complexity score. Count conditional words, “if”, “unless”, “otherwise”, “when”, “depends on”, etc. for cognitive complexity. Count constraint density with imperative words, “must”, “shall”, “required”, “do not”, “never”, etc. Score is determined by taking the total count of conditional words plus constraint words and dividing by total token count.
+   - **Source Code (TheStack):** Evaluate true cognitive complexity score (SonarSource definition), restricting scope to languages with true cognitive complexity support and omitting unsupported languages rather than using proxy scores.
+   - **Agent Skills (GitSkills):** Evaluate reading difficulty/structural complexity score using the expanded conditional + constraint lexicon (`scripts/lexicons.py`: `if`, `unless`, `otherwise`, `when`, `depends on`, `whenever`, `else`, `depending on`, `provided that`, `in case of`; and `must`, `shall`, `required`, `do not`, `never`, `must not`, `shall not`, `requires`, `don't`, `always`, `mandatory`, `prohibited`, `forbidden`). Score is determined by taking the total count of conditional words plus constraint words and dividing by total token count.
 
 
 ## Visualization
@@ -49,10 +49,10 @@
 ## Objectives
 - Analyze which established software engineering metrics (Size, Churn, Age, Clone Coverage, Readability) have meaningful equivalents for agent skills, and compare their empirical distributions against source code.
 - Build modular Python extraction scripts for each dataset to gather target variables into standardized tabular formats.
-- Gather Size (Tokens for GitSkills, LOC for TheStack), Clone Coverage, and Readability from GitSkills and TheStack using remote streaming.
-- Gather Churn and Age from GitSkills and ##################### 
-- Run statistical comparisons across representations representing the same overarching metric (Lines of Code vs. Tokens for Size).
-- Generate publication-quality distribution graphs (violin/box plots, ECDFs, KDEs) comparing source code distributions to skill distributions.
+- Gather Size (Tokens for GitSkills, Non-blank LOC for TheStack), Clone Coverage, and Readability from GitSkills and TheStack using remote streaming.
+- Gather Churn and Age from GitSkills and World of Code (paired with TheStack via blob hash and canonical repo identifiers).
+- Run statistical comparisons across representations representing the same overarching metric (Non-blank Lines of Code vs. Tokens for Size).
+- Generate publication-quality distribution graphs matching the Visualization section (histograms, KS ECDFs, min-max normalized overlap plots; violin/box plots optional) comparing source code distributions to skill distributions.
 
 ## Guard Rails & Script Standards
 - **Never Download Full Datasets:** Datasets are too large. Scripts must query, stream (`streaming=True`), or aggregate remotely. Only download stratified samples once narrowed and pruned.

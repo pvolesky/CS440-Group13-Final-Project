@@ -1,0 +1,18 @@
+{
+  "corpus": "source_code",
+  "sample_round": 2,
+  "seed": 43,
+  "snapshot_date": "2023-03-01",
+  "n_requested": 5000,
+  "n_ok": 4472,
+  "ok_share": 0.8944,
+  "status_counts": {
+    "ok": 4466,
+    "clone_failed": 413,
+    "timeout": 106,
+    "no_commits_before_snapshot": 9,
+    "ok_head_fallback": 6
+  },
+  "output_csv": "data/metrics/source_code_metrics_round2.csv",
+  "script_git_commit": "bfd549e61bbb41e6d4e85f14d1aec9a4514c7286"
+}

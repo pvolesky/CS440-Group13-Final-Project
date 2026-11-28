@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project caches (tiktoken vocabularies, WoC/SWH lookup caches)
+data/cache/
+
+# Local-only memory and environment notes (never committed)
+.local_memory/

@@ -11,5 +11,68 @@ Template:
 - **Why:** justification for the decision
 - **Affected files:** what files need to be modified because of this decision?
 
-<!-- No decision recorded yet. -->
+## D-001: Dataset 3 is World of Code via python-woc
+- **Status:** accepted
+- **Decision:** Rename `datasets/unknown3rdDataset(rename)/` to `datasets/WorldOfCode/`, replace the `#####################` placeholder in `GEMINI.md` with World of Code, and use `python-woc` (`woc`) for TheStack Churn and Age history lookups. Read project tokens/credentials (such as `HF_TOKEN` and future WoC credentials) from `.env` without committing secrets.
+- **Why:** Confirmed by user (`Q-001`, `Q-002`); aligns dataset intents and `GEMINI.md` with the World of Code pairing strategy.
+- **Affected files:** `GEMINI.md`, `datasets/WorldOfCode/intent.md`, `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, `README.md`, Phase 1/2A history scripts.
 
+## D-002: N=5000 stratified sampling defaults and .env token handling
+- **Status:** accepted
+- **Decision:** Draw `N=5000` stratified samples per dataset using proportional allocation with a minimum floor of `30` per stratum. Stratify TheStack by `lang` (top-K languages + `other`, optionally × size tercile) via seeded shard/row-group sampling; sample GitSkills from unique-content representatives (non-null `content`) stratified by location class × history-availability flag (optionally × repo language/size tercile). Draw `sample_round=2` restricted to history-available rows if Sample 1 Churn/Age coverage is insufficient. Read `HF_TOKEN` from `.env`.
+- **Why:** Confirmed by user (`Q-002`) and defined in `.gemini/skills/remote_dataset_mining/SKILL.md`; resolves missing strata in `GEMINI.md` and `N=~5,000-10,000` conflict in `datasets/GitSkills/intent.md`.
+- **Affected files:** `GEMINI.md`, `datasets/GitSkills/intent.md`, `datasets/TheStack/intent.md`, Phase 1 sampling scripts.
+
+## D-003: Source code Readability uses Cognitive Complexity (per GEMINI.md)
+- **Status:** accepted
+- **Decision:** Use SonarSource Cognitive Complexity for TheStack Readability, superseding the 0–1 composite formatting score previously drafted in `datasets/TheStack/intent.md`.
+- **Why:** Confirmed by user (`Q-003`) to follow `GEMINI.md`.
+- **Affected files:** `datasets/TheStack/intent.md`, Phase 2A readability scripts.
+
+## D-004: Reduce TheStack Readability scope to languages with true Cognitive Complexity
+- **Status:** accepted
+- **Decision:** Compute Readability on TheStack only for languages with a true SonarSource cognitive complexity implementation (Tier A: Python via `complexipy`; Tier B: documented popular languages via `tree-sitter`), omitting unsupported languages (`NaN` + status) rather than mixing in cyclomatic complexity proxies.
+- **Why:** Confirmed by user (`Q-004`) to maintain true cognitive complexity without diluting the metric with Tier C proxies.
+- **Affected files:** `GEMINI.md`, `datasets/TheStack/intent.md`, `scripts/cognitive_complexity.py`, Phase 2A readability scripts.
+
+## D-005: Expand GitSkills Readability lexicon as outlined in readability_scoring
+- **Status:** accepted
+- **Decision:** Use the expanded conditional + constraint lexicon (`CORE v1` plus the proposed extension: `whenever`, `else`, `depending on`, `provided that`, `in case of`, `must not`, `shall not`, `requires`, `don't`, `always`, `mandatory`, `prohibited`, `forbidden`) stored in `scripts/lexicons.py` with a version identifier, divided by `tiktoken` total token count.
+- **Why:** Confirmed by user (`Q-005`) to cover `"etc."` in `GEMINI.md` consistently across all skill files.
+- **Affected files:** `GEMINI.md`, `datasets/GitSkills/intent.md`, `scripts/lexicons.py`, Phase 2A readability scripts.
+
+## D-006: Per-corpus snapshot dates and all-time revision counts for Churn & Age
+- **Status:** accepted
+- **Decision:** Use each corpus's own freeze/collection date as its `--snapshot-date` (GitSkills `mining_runs` end date in July 2026; TheStack/WoC freeze/cutoff date), measure all-time revision counts (no 365-day cap) to align with GitSkills `commit_count`, use `max_stars_repo_*` as the canonical TheStack repository, and apply one uniform WoC project-commit convention (`p2c` vs `P2c`).
+- **Why:** Confirmed by user (`Q-006`); avoids negative ages caused by differing corpus collection dates and keeps Churn definitions comparable.
+- **Affected files:** `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, `datasets/WorldOfCode/intent.md`, Phase 2A history scripts.
+
+## D-007: Non-blank LOC only for source code Size; tokens only for skills Size
+- **Status:** accepted
+- **Decision:** Measure source code Size strictly as **non-blank lines of code (`sloc_nonblank`)** and agent skills Size strictly as **token count (`tiktoken` `cl100k_base`)**. Do **not** compute or use token counts for source code, and do **not** compute or use lines of code for skills.
+- **Why:** Explicitly directed by user (`Q-007`), overriding the secondary cross-unit size columns suggested in `size_and_tokenization/SKILL.md`.
+- **Affected files:** `GEMINI.md`, `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, Phase 2A size and comparison scripts.
+
+## D-008: Clone Coverage defaults and supplementary GitSkills exact-copy count
+- **Status:** accepted
+- **Decision:** Compute within-sample Clone Coverage via all-pairs MinHash (`k=5`, `tau=0.80`, `num_perm=256`, `seed=1`) with exact Jaccard recomputation for candidate pairs above `tau - 0.05`, plus sensitivity checks at `tau in {0.7, 0.8, 0.9}` and `--min-tokens 50`. Supplement GitSkills with a remote `GROUP BY` exact-copy count (`exact_copies`) since representatives exclude exact duplicates by construction.
+- **Why:** Confirmed by user (`Q-008`) per `.gemini/skills/clone_coverage_jaccard/SKILL.md`.
+- **Affected files:** `datasets/TheStack/intent.md`, `datasets/GitSkills/intent.md`, Phase 2A clone coverage scripts.
+
+## D-009: Visualization scope follows GEMINI.md Visualization section (Figures 1–3)
+- **Status:** accepted
+- **Decision:** Implement the 3 authoritative figures from `GEMINI.md` (Visualization) in a new `scripts/plot_distributions.py` (10 raw binned histograms, 5 two-sample KS ECDF plots at `alpha = 0.05` with Holm adjustment, and 5 min-max normalized overlap plots with Wasserstein distance). Leave existing `scripts/compare_history.py` intact for the existing `compare-history.yml` workflow; treat violin/box plots as optional extras only if requested later.
+- **Why:** Confirmed by user (`Q-009`), preserving teammate work per `GEMINI.md` policy while fulfilling the full challenge visualization spec.
+- **Affected files:** `GEMINI.md`, Phase 2B comparison/visualization scripts.
+
+## D-010: Blobless GitHub clones (`sample_round=2`, `N=5000`) for TheStack Churn & Age
+- **Status:** accepted
+- **Decision:** Use `scripts/mine_thestack_history.py` with blobless GitHub clones (`git clone --filter=blob:none --no-checkout`) against `max_stars_repo_name` / `max_stars_repo_head_hexsha` / `max_stars_repo_path` at snapshot `2023-03-01` across all `N=5000` Round 1 TheStack files (`sample_round=2`, `seed=43`, cached in `data/cache/thestack_history_cache.jsonl`), achieving `4,472/5,000` (`89.44%`) resolved histories (`84.2%–95.6%` across all 16 strata).
+- **Why:** Approved by user (`Q-010`) because WoC API key generation is unavailable and the Software Heritage Archive anonymous REST API (`120 req/hr`, no path-filtered log) cannot practically resolve per-file history at scale.
+- **Affected files:** `scripts/mine_thestack_history.py`, `scripts/compare_metrics.py`, `results/history_coverage.csv`.
+
+## D-011: Adaptive 10–20 nonzero bucket histogram binning in Figure 1
+- **Status:** accepted
+- **Decision:** Keep full 40-bin log scaling for Source Code Size, and use `choose_histogram_bins` in `scripts/plot_distributions.py` for all other Figure 1 panels to target `10–20` nonzero populated bins (zooming upper bounds to `[100, 99.5, 99, 98, 95, 90, 85, 80]` percentiles and annotating excluded tail counts).
+- **Why:** Requested by user to keep heavily right-skewed panels legible without single-bar compression; ECDFs (Figure 2) and KS/Wasserstein stats remain computed over full unclipped distributions.
+- **Affected files:** `scripts/plot_distributions.py`, `figures/captions.md`.

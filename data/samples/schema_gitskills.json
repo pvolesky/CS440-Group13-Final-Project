@@ -1,0 +1,397 @@
+{
+  "repo_id": "mvaccargiu/gitskills",
+  "revision_sha": "ebab17454a7c236f8f26b183567f1a126f42e3f8",
+  "parquet_file_counts": {
+    "artifact_siblings": 45,
+    "artifacts": 31,
+    "mining_runs": 1,
+    "repos": 1
+  },
+  "parquet_files_sample": {
+    "artifact_siblings": [
+      "data/artifact_siblings/part-00000.parquet",
+      "data/artifact_siblings/part-00001.parquet",
+      "data/artifact_siblings/part-00002.parquet",
+      "data/artifact_siblings/part-00003.parquet",
+      "data/artifact_siblings/part-00004.parquet"
+    ],
+    "artifacts": [
+      "data/artifacts/part-00000.parquet",
+      "data/artifacts/part-00001.parquet",
+      "data/artifacts/part-00002.parquet",
+      "data/artifacts/part-00003.parquet",
+      "data/artifacts/part-00004.parquet"
+    ],
+    "mining_runs": [
+      "data/mining_runs/part-00000.parquet"
+    ],
+    "repos": [
+      "data/repos/part-00000.parquet"
+    ]
+  },
+  "schemas": {
+    "artifact_siblings": [
+      {
+        "column_name": "repo_full_name",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "artifact_path",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "entry_name",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "entry_type",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "entry_size",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "entry_sha",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "content",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "content_fetched",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "skipped_reason",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      }
+    ],
+    "artifacts": [
+      {
+        "column_name": "repo_full_name",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "path",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "filename",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "location_class",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "file_sha",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "discovered_at",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "content",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "content_fetched",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "frontmatter_valid",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "name",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "description",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "body_chars",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "history_fetched",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "composition_fetched",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "dedup_primary",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "first_commit_at",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "last_commit_at",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "commit_count",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "sibling_count",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "sibling_bytes",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "has_scripts",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "has_references",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "content_sha_ok",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "composition_truncated",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "first_commit_author",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "first_commit_author_type",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "first_commit_message",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "last_commit_author",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "last_commit_author_type",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "last_commit_message",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      }
+    ],
+    "mining_runs": [
+      {
+        "column_name": "run_id",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "artifact_type",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "query",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "started_at",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "finished_at",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "discovered",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "note",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      }
+    ],
+    "repos": [
+      {
+        "column_name": "full_name",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "owner",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "stars",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "forks",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "is_fork",
+        "column_type": "BIGINT",
+        "null": "YES"
+      },
+      {
+        "column_name": "language",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "license",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "description",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "created_at",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "pushed_at",
+        "column_type": "VARCHAR",
+        "null": "YES"
+      },
+      {
+        "column_name": "metadata_fetched",
+        "column_type": "BIGINT",
+        "null": "YES"
+      }
+    ]
+  },
+  "row_counts": {
+    "artifacts": 3797117,
+    "mining_runs": 7,
+    "repos": 282200
+  },
+  "mining_runs": [
+    {
+      "run_id": 1,
+      "artifact_type": "agent-skills",
+      "query": "filename:SKILL.md",
+      "started_at": "2026-07-09T17:26:45.768703+00:00",
+      "finished_at": "2026-07-09T18:04:34.751737+00:00",
+      "discovered": 11796,
+      "note": NaN
+    },
+    {
+      "run_id": 2,
+      "artifact_type": "agent-skills",
+      "query": "filename:SKILL.md",
+      "started_at": "2026-07-09T18:07:39.150068+00:00",
+      "finished_at": "2026-07-12T06:54:51.308396+00:00",
+      "discovered": 1328473,
+      "note": NaN
+    },
+    {
+      "run_id": 3,
+      "artifact_type": "agent-skills",
+      "query": "filename:SKILL.md",
+      "started_at": "2026-07-12T06:59:13.601456+00:00",
+      "finished_at": "2026-07-20T22:26:56.553671+00:00",
+      "discovered": 0,
+      "note": "closed retroactively: process crashed before finishing (repair-runs)"
+    },
+    {
+      "run_id": 4,
+      "artifact_type": "agent-skills",
+      "query": "filename:SKILL.md",
+      "started_at": "2026-07-13T12:52:52.309967+00:00",
+      "finished_at": "2026-07-20T22:26:56.553671+00:00",
+      "discovered": 0,
+      "note": "closed retroactively: process crashed before finishing (repair-runs)"
+    },
+    {
+      "run_id": 5,
+      "artifact_type": "agent-skills",
+      "query": "filename:SKILL.md",
+      "started_at": "2026-07-14T18:04:23.050325+00:00",
+      "finished_at": "2026-07-20T05:23:31.638481+00:00",
+      "discovered": 1657948,
+      "note": NaN
+    },
+    {
+      "run_id": 6,
+      "artifact_type": "agent-skills",
+      "query": "filename:SKILL.md",
+      "started_at": "2026-07-20T05:28:44.667482+00:00",
+      "finished_at": "2026-07-20T22:26:56.553671+00:00",
+      "discovered": 0,
+      "note": "closed retroactively: process crashed before finishing (repair-runs)"
+    },
+    {
+      "run_id": 7,
+      "artifact_type": "agent-skills",
+      "query": "filename:SKILL.md",
+      "started_at": "2026-07-20T07:38:28.581854+00:00",
+      "finished_at": "2026-07-20T22:26:56.553671+00:00",
+      "discovered": 0,
+      "note": "closed retroactively: process crashed before finishing (repair-runs)"
+    }
+  ]
+}
