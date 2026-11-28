@@ -1,0 +1,83 @@
+{
+  "corpus": "skills",
+  "repo_id": "mvaccargiu/gitskills",
+  "revision_sha": "ebab17454a7c236f8f26b183567f1a126f42e3f8",
+  "sample_round": 1,
+  "seed": 42,
+  "snapshot_date": "2026-07-20",
+  "n_requested": 100,
+  "n_returned": 100,
+  "shards_read": 25,
+  "population_by_stratum": {
+    "canonical__has_history": 272555,
+    "canonical__no_history": 1166,
+    "other__has_history": 64494,
+    "other__no_history": 501828,
+    "skills-dir__has_history": 121088,
+    "skills-dir__no_history": 916850
+  },
+  "allocation_by_stratum": {
+    "canonical__has_history": 17,
+    "canonical__no_history": 16,
+    "other__has_history": 16,
+    "other__no_history": 17,
+    "skills-dir__has_history": 16,
+    "skills-dir__no_history": 18
+  },
+  "null_rates": {
+    "file_id": 0.0,
+    "content": 0.0,
+    "location_class": 0.0,
+    "commit_count": 0.51,
+    "last_commit_at": 0.51,
+    "first_commit_at": 0.51,
+    "repo_language": 0.01
+  },
+  "history_coverage_by_stratum": [
+    {
+      "stratum": "canonical__has_history",
+      "n": 17,
+      "n_with_history": 17,
+      "non_null_content": 17,
+      "history_share": 1.0
+    },
+    {
+      "stratum": "canonical__no_history",
+      "n": 16,
+      "n_with_history": 0,
+      "non_null_content": 16,
+      "history_share": 0.0
+    },
+    {
+      "stratum": "other__has_history",
+      "n": 16,
+      "n_with_history": 16,
+      "non_null_content": 16,
+      "history_share": 1.0
+    },
+    {
+      "stratum": "other__no_history",
+      "n": 17,
+      "n_with_history": 0,
+      "non_null_content": 17,
+      "history_share": 0.0
+    },
+    {
+      "stratum": "skills-dir__has_history",
+      "n": 16,
+      "n_with_history": 16,
+      "non_null_content": 16,
+      "history_share": 1.0
+    },
+    {
+      "stratum": "skills-dir__no_history",
+      "n": 18,
+      "n_with_history": 0,
+      "non_null_content": 18,
+      "history_share": 0.0
+    }
+  ],
+  "commit_count_dtype": "float64",
+  "last_commit_at_dtype": "str",
+  "output_file": "data/test/gitskills_test_sample_1.parquet"
+}

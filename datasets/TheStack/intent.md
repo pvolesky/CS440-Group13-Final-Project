@@ -1,23 +1,32 @@
 # TheStack Dataset Intent
 
 ## Source
-- **Link**: https://huggingface.co/datasets/bigcode/the-stack
-- **Type**: Source code
+- **Link:** https://huggingface.co/datasets/bigcode/the-stack (non-deduplicated release; gated, authenticated via `HF_TOKEN` in `.env`)
+- **Type:** Source code
+- **Sampling Strategy:** `N=5000` stratified sample by `lang` (top-K languages + `other`, optionally × size tercile) using seeded shard and row-group selection with proportional allocation (floor `30` per stratum). Store identifying fields (`hexsha`, `max_stars_repo_*`, `lang`, `ext`).
 
 ## Metrics to Gather
 - **Size (Overarching Metric):**
-  - **Concrete Metric:** Number of lines of code per file (LOC)
-  - **Extraction Strategy:** Stream files remotely, parse code content, and count non-empty lines of code per file.
-  - **Downstream Comparison:** Normalized and compared against GitSkills token counts, visualized via distribution graphs.
+  - **Concrete Metric:** Non-blank lines of code per file (`sloc_nonblank`)
+  - **Extraction Strategy:** Stream sampled files remotely and count non-blank lines of code per file (`[line for line in text.splitlines() if line.strip()]`). Do **not** compute token counts for source code.
+  - **Downstream Comparison:** Normalized via min-max scaling and compared against GitSkills token counts (shape/ECDF/Wasserstein), plus raw binned histograms.
+- **Churn (Overarching Metric):**
+  - **Concrete Metric:** All-time revision count per file
+  - **Extraction Strategy:** Pair sampled `hexsha` + `max_stars_repo_name` with World of Code (`datasets/WorldOfCode/intent.md`) via `python-woc`. Draw `sample_round=2` restricted to WoC-covered files only if Sample 1 coverage is insufficient.
+  - **Downstream Comparison:** Direct comparison of distributions (raw histograms, KS ECDF, Wasserstein) against GitSkills `commit_count`.
+- **Age (Overarching Metric):**
+  - **Concrete Metric:** Days since last revision at TheStack/WoC snapshot date
+  - **Extraction Strategy:** Compute days between the latest introducing commit timestamp from World of Code and TheStack/WoC freeze/cutoff date.
+  - **Downstream Comparison:** Direct comparison of distributions (raw histograms, KS ECDF, Wasserstein) against GitSkills `last_commit_at` age.
 - **Clone Coverage (Overarching Metric):**
-  - **Concrete Metric:** Code duplication (% similarity / duplicate code per file)
-  - **Extraction Strategy:** Use the `content` field to check for duplicate code for individual files, then aggregate across the dataset via average and/or median.
-  - **Downstream Comparison:** Direct comparison of distributions against GitSkills duplication, visualized via distribution graphs for % similarity per file.
-- **Readability (Overarching Metric):** To be specified
-    - **Concrete Metric:** Composite readability score (0–1 scale per file, compared by dataset mean)
-    - **Extraction Strategy:** Use the `content` field by normalizing and averaging three sub-metrics: mean line length (penalizing lines over 80 characters), alphanumeric character ratio (penalizing symbol clutter), and comment-to-code line ratio (rewarding documentation).
-    - **Downstream Comparison:** Normalize both datasets and compare distributions for the cognitive complexity vs the reading difficulty and structural complexity
+  - **Concrete Metric:** Near-duplicate similarity (`max_jaccard`) and near-duplicate share (`is_near_dup`)
+  - **Extraction Strategy:** Compute 5-token case-sensitive shingles over `content`, run all-pairs MinHash (`num_perm=256`, `seed=1`) with exact Jaccard recomputation above `tau - 0.05` (`tau=0.80`, plus sensitivity at `tau in {0.7, 0.8, 0.9}` and `--min-tokens 50`).
+  - **Downstream Comparison:** Direct comparison of `max_jaccard` distributions against GitSkills text duplication.
+- **Readability (Overarching Metric):**
+  - **Concrete Metric:** Cognitive Complexity (SonarSource definition)
+  - **Extraction Strategy:** Reduce language scope to languages with true cognitive complexity implementations (e.g., Python via `complexipy`, and documented Tier B languages via `tree-sitter`), omitting unsupported languages (`NaN` + status) rather than mixing in proxy metrics.
+  - **Downstream Comparison:** Min-max normalized shape comparison (ECDF, overlap, Wasserstein) against GitSkills structural complexity density.
 
 ## Constraints
-- Never download the files locally (stream remotely using `streaming=True`).
-- Execute a test run of ~100 records first before running larger chunks for full analysis.
+- Never download the full dataset locally (`streaming=True` / targeted shard reads only).
+- Execute a test run of ~100 records first before scaling up to `N=5000`.
