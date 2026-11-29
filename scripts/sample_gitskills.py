@@ -32,9 +32,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sampling_utils import allocate, get_git_commit, write_manifest
 
 REPO_ID = "mvaccargiu/gitskills"
-ARTIFACTS_GLOB = f"hf://datasets/{REPO_ID}/data/artifacts/*.parquet"
-REPOS_GLOB = f"hf://datasets/{REPO_ID}/data/repos/*.parquet"
+DEFAULT_REVISION = "ebab17454a7c236f8f26b183567f1a126f42e3f8"
 DEFAULT_SNAPSHOT_DATE = "2026-07-24"
+
+
+def _hf_repo_prefix(revision: str | None) -> str:
+    if revision:
+        return f"hf://datasets/{REPO_ID}@{revision}"
+    return f"hf://datasets/{REPO_ID}"
 
 PASS_B_COLUMNS = [
     "file_sha",
@@ -112,20 +117,24 @@ def sample_gitskills(
     out_format: str,
     is_test: bool,
     workers: int = 2,
+    revision: str | None = DEFAULT_REVISION,
 ) -> dict[str, Any]:
     api = HfApi()
-    revision_sha = api.dataset_info(REPO_ID).sha
+    revision_sha = api.dataset_info(REPO_ID, revision=revision).sha
+    repo_prefix = _hf_repo_prefix(revision_sha)
+    artifacts_glob = f"{repo_prefix}/data/artifacts/*.parquet"
+    repos_glob = f"{repo_prefix}/data/repos/*.parquet"
     con = duckdb.connect()
 
     stratum_sql = _stratum_expr(sample_round)
     where_sql = _candidate_filter(sample_round)
 
     # Pass A.1: stratum population counts (no content column read)
-    print("[GitSkills] Pass A.1: counting stratum populations...", flush=True)
+    print(f"[GitSkills] Pass A.1: counting stratum populations (rev={revision_sha[:12]})...", flush=True)
     pop_df = con.execute(
         f"""
         SELECT {stratum_sql} AS stratum, count(*)::BIGINT AS n
-        FROM '{ARTIFACTS_GLOB}'
+        FROM '{artifacts_glob}'
         WHERE {where_sql}
         GROUP BY 1
         ORDER BY 1
@@ -162,7 +171,7 @@ def sample_gitskills(
                 __shard_path,
                 {stratum_sql} AS stratum,
                 md5(concat('{seed}:', file_sha)) AS sort_key
-            FROM read_parquet('{ARTIFACTS_GLOB}', filename='__shard_path')
+            FROM read_parquet('{artifacts_glob}', filename='__shard_path')
             WHERE {where_sql}
         ),
         ranked AS (
@@ -198,7 +207,7 @@ def sample_gitskills(
         f"""
         WITH exact_counts AS (
             SELECT a.file_sha, count(*)::BIGINT AS exact_copies
-            FROM '{ARTIFACTS_GLOB}' a
+            FROM '{artifacts_glob}' a
             SEMI JOIN selected_keys s ON a.file_sha = s.file_sha
             GROUP BY a.file_sha
         ),
@@ -210,7 +219,7 @@ def sample_gitskills(
                 is_fork AS repo_is_fork,
                 language AS repo_language,
                 license AS repo_license
-            FROM '{REPOS_GLOB}'
+            FROM '{repos_glob}'
         )
         SELECT
             s.file_sha,
@@ -363,6 +372,11 @@ def main() -> None:
     parser.add_argument("--sample-round", type=int, choices=[1, 2], default=1)
     parser.add_argument("--floor", type=int, default=30)
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument(
+        "--revision",
+        default=DEFAULT_REVISION,
+        help="Hugging Face dataset revision/commit SHA (default: pinned study snapshot).",
+    )
     parser.add_argument("--test", action="store_true", help="Run ~100-row validation sample.")
     parser.add_argument("--out-dir", type=Path, default=Path("data/samples"))
     parser.add_argument("--test-dir", type=Path, default=Path("data/test"))
@@ -382,6 +396,7 @@ def main() -> None:
         out_format=args.format,
         is_test=args.test,
         workers=args.workers,
+        revision=args.revision,
     )
     print(json.dumps(res, indent=2, default=str))
 

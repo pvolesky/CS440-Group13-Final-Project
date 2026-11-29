@@ -1,0 +1,60 @@
+{
+  "corpus": "skills",
+  "dataset_id": "mvaccargiu/gitskills",
+  "revision_sha": "ebab17454a7c236f8f26b183567f1a126f42e3f8",
+  "release": "GitSkills July 2026 (Parquet)",
+  "sample_round": 2,
+  "seed": 43,
+  "snapshot_date": "2026-07-20",
+  "filters": "dedup_primary = 1 AND content_fetched = 1 AND file_sha IS NOT NULL AND history_fetched = 1 AND commit_count IS NOT NULL AND last_commit_at IS NOT NULL",
+  "stratum_definition": "coalesce(location_class, 'unknown')",
+  "floor": 30,
+  "population_total": 458137,
+  "population_by_stratum": {
+    "canonical": 272555,
+    "other": 64494,
+    "skills-dir": 121088
+  },
+  "allocation_by_stratum": {
+    "canonical": 2951,
+    "other": 721,
+    "skills-dir": 1328
+  },
+  "row_count": 5000,
+  "shards_read_count": 31,
+  "null_rates": {
+    "file_id": 0.0,
+    "content": 0.0,
+    "location_class": 0.0,
+    "commit_count": 0.0,
+    "last_commit_at": 0.0,
+    "first_commit_at": 0.0,
+    "repo_language": 0.0002
+  },
+  "history_coverage_by_stratum": [
+    {
+      "stratum": "canonical",
+      "n": 2951,
+      "n_with_history": 2951,
+      "non_null_content": 2951,
+      "history_share": 1.0
+    },
+    {
+      "stratum": "other",
+      "n": 721,
+      "n_with_history": 721,
+      "non_null_content": 721,
+      "history_share": 1.0
+    },
+    {
+      "stratum": "skills-dir",
+      "n": 1328,
+      "n_with_history": 1328,
+      "non_null_content": 1328,
+      "history_share": 1.0
+    }
+  ],
+  "overall_history_share": 1.0,
+  "output_file": "data/samples/gitskills_sample_2.parquet",
+  "script_git_commit": "bfd549e61bbb41e6d4e85f14d1aec9a4514c7286"
+}

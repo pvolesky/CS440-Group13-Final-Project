@@ -159,6 +159,8 @@ ENV/
 env.bak/
 venv.bak/
 
+writeup
+
 # Spyder project settings
 .spyderproject
 .spyproject

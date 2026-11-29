@@ -1,0 +1,188 @@
+{
+  "corpus": "source_code",
+  "dataset_id": "bigcode/the-stack",
+  "revision_sha": "153f6301d232928d7f90d09b37fceb4fadc2c950",
+  "release": "bigcode/the-stack v1.1/v1.2 (non-deduplicated)",
+  "sample_round": 1,
+  "seed": 42,
+  "snapshot_date": "2023-03-01",
+  "population_proxy_unit": "parquet_shard_count",
+  "population_by_stratum": {
+    "json": 1329,
+    "html": 802,
+    "javascript": 499,
+    "csv": 394,
+    "text": 348,
+    "xml": 297,
+    "java": 285,
+    "markdown": 273,
+    "c": 257,
+    "c++": 214,
+    "python": 206,
+    "php": 198,
+    "jupyter-notebook": 181,
+    "css": 147,
+    "c-sharp": 142,
+    "other": 1252
+  },
+  "allocation_by_stratum": {
+    "json": 955,
+    "html": 580,
+    "javascript": 364,
+    "csv": 289,
+    "text": 257,
+    "xml": 220,
+    "java": 212,
+    "markdown": 203,
+    "c": 192,
+    "c++": 161,
+    "python": 155,
+    "php": 150,
+    "jupyter-notebook": 138,
+    "css": 113,
+    "c-sharp": 110,
+    "other": 901
+  },
+  "row_count": 5000,
+  "blob_sha1_match_rate": 0.9984,
+  "null_rates": {
+    "file_id": 0.0,
+    "content": 0.0,
+    "lang": 0.0,
+    "hexsha": 0.0,
+    "max_stars_repo_name": 0.0,
+    "max_stars_repo_path": 0.0
+  },
+  "shards_used_by_stratum": {
+    "c": [
+      {
+        "shard": "data/c/train-00235-of-00257.parquet",
+        "row_groups": [
+          0
+        ]
+      }
+    ],
+    "c++": [
+      {
+        "shard": "data/c++/train-00198-of-00214.parquet",
+        "row_groups": [
+          5
+        ]
+      }
+    ],
+    "c-sharp": [
+      {
+        "shard": "data/c-sharp/train-00044-of-00142.parquet",
+        "row_groups": [
+          5
+        ]
+      }
+    ],
+    "css": [
+      {
+        "shard": "data/css/train-00056-of-00147.parquet",
+        "row_groups": [
+          4
+        ]
+      }
+    ],
+    "csv": [
+      {
+        "shard": "data/csv/train-00366-of-00394.parquet",
+        "row_groups": [
+          2
+        ]
+      }
+    ],
+    "html": [
+      {
+        "shard": "data/html/train-00132-of-00802.parquet",
+        "row_groups": [
+          3
+        ]
+      }
+    ],
+    "java": [
+      {
+        "shard": "data/java/train-00002-of-00285.parquet",
+        "row_groups": [
+          5
+        ]
+      }
+    ],
+    "javascript": [
+      {
+        "shard": "data/javascript/train-00072-of-00499.parquet",
+        "row_groups": [
+          2
+        ]
+      }
+    ],
+    "json": [
+      {
+        "shard": "data/json/train-00558-of-01329.parquet",
+        "row_groups": [
+          4
+        ]
+      }
+    ],
+    "jupyter-notebook": [
+      {
+        "shard": "data/jupyter-notebook/train-00102-of-00181.parquet",
+        "row_groups": [
+          0
+        ]
+      }
+    ],
+    "markdown": [
+      {
+        "shard": "data/markdown/train-00151-of-00273.parquet",
+        "row_groups": [
+          4
+        ]
+      }
+    ],
+    "other": [
+      {
+        "shard": "data/julia/train-00003-of-00004.parquet",
+        "row_groups": [
+          1
+        ]
+      }
+    ],
+    "php": [
+      {
+        "shard": "data/php/train-00075-of-00198.parquet",
+        "row_groups": [
+          4
+        ]
+      }
+    ],
+    "python": [
+      {
+        "shard": "data/python/train-00129-of-00206.parquet",
+        "row_groups": [
+          1
+        ]
+      }
+    ],
+    "text": [
+      {
+        "shard": "data/text/train-00185-of-00348.parquet",
+        "row_groups": [
+          4
+        ]
+      }
+    ],
+    "xml": [
+      {
+        "shard": "data/xml/train-00095-of-00297.parquet",
+        "row_groups": [
+          3
+        ]
+      }
+    ]
+  },
+  "output_file": "data/samples/thestack_sample_1.parquet",
+  "script_git_commit": "bfd549e61bbb41e6d4e85f14d1aec9a4514c7286"
+}

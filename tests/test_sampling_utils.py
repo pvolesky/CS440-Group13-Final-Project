@@ -10,6 +10,9 @@ import pandas as pd
 
 from sampling_utils import allocate, compute_git_blob_sha1, deterministic_hash_rank_key
 from mine_thestack_history import parse_snapshot_ts, select_stratified_subsample
+import sample_gitskills
+import sample_thestack
+from huggingface_hub.hf_file_system import parse_hf_uri
 
 
 class SamplingUtilsTests(unittest.TestCase):
@@ -58,6 +61,24 @@ class SamplingUtilsTests(unittest.TestCase):
         self.assertEqual(len(sub1), 40)
         self.assertTrue((sub1["sample_round"] == 2).all())
         self.assertEqual(str(parse_snapshot_ts("2023-03-01")), "2023-03-01 00:00:00+00:00")
+
+    def test_sampler_revision_pinning(self):
+        gs_uri = f"{sample_gitskills._hf_repo_prefix(sample_gitskills.DEFAULT_REVISION)}/data/artifacts/*.parquet"
+        parsed_gs = parse_hf_uri(gs_uri)
+        self.assertEqual(parsed_gs.id, "mvaccargiu/gitskills")
+        self.assertEqual(parsed_gs.revision, "ebab17454a7c236f8f26b183567f1a126f42e3f8")
+        self.assertEqual(sample_gitskills._hf_repo_prefix(None), "hf://datasets/mvaccargiu/gitskills")
+
+        ts_path = sample_thestack._hf_dataset_path(
+            "data/python/train-00000-of-00206.parquet", sample_thestack.DEFAULT_REVISION
+        )
+        parsed_ts = parse_hf_uri(f"hf://{ts_path}")
+        self.assertEqual(parsed_ts.id, "bigcode/the-stack")
+        self.assertEqual(parsed_ts.revision, "153f6301d232928d7f90d09b37fceb4fadc2c950")
+        self.assertEqual(
+            sample_thestack._hf_dataset_path("data/a.parquet", None),
+            "datasets/bigcode/the-stack/data/a.parquet",
+        )
 
 
 if __name__ == "__main__":
