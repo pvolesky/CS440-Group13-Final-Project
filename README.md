@@ -36,11 +36,13 @@ The pipeline compares empirical distributions via raw binned histograms (Figure 
 │   ├── churn_age_analysis.md           # Preliminary Churn & Age proof-of-concept report
 │   └── figure_explanations.md          # Full explanation of Figures 1-3b, metrics, and parameters
 ├── figures/
-│   ├── fig1_histograms.{png,pdf}       # Figure 1: Raw binned histograms (10 panels)
-│   ├── fig2_ecdf_ks.{png,pdf}          # Figure 2: ECDFs & two-sample KS tests (5 panels)
+│   ├── fig1_histograms.{png,pdf}           # Figure 1: Raw binned histograms, linear scale (10 panels)
+│   ├── fig1b_histograms_log.{png,pdf}      # Figure 1b: Raw binned histograms, log/symlog scale (10 panels)
+│   ├── fig2_ecdf_ks.{png,pdf}              # Figure 2: ECDFs & two-sample KS tests, linear scale (5 panels)
+│   ├── fig2b_ecdf_ks_log.{png,pdf}         # Figure 2b: ECDFs & two-sample KS tests, log/symlog scale (5 panels)
 │   ├── fig3_minmax_wasserstein.{png,pdf}   # Figure 3: Min-max overlap & Wasserstein distance
 │   ├── fig3b_minmax_sensitivity.{png,pdf}  # Figure 3b: log1p + min-max sensitivity variant
-│   └── captions.md                     # Auto-generated captions tied to comparison_stats.csv
+│   └── captions.md                         # Auto-generated captions tied to comparison_stats.csv
 ├── results/
 │   ├── comparison_stats.csv            # KS D, Holm p-values, bootstrap 95% CIs, Wasserstein, overlap
 │   ├── comparison_stats_minmax_log1p.csv   # log1p + min-max sensitivity statistics
@@ -142,8 +144,10 @@ The pipeline compares empirical distributions via raw binned histograms (Figure 
 See [docs/figure_explanations.md](docs/figure_explanations.md) for detailed interpretations of Figures 1–3b, chosen parameters, and `log1p` sensitivity statistics ([results/comparison_stats_minmax_log1p.csv](results/comparison_stats_minmax_log1p.csv)).
 
 ### Generated Figures
-- **Figure 1 (Raw Binned Histograms):** [figures/fig1_histograms.png](figures/fig1_histograms.png) ([PDF](figures/fig1_histograms.pdf))
-- **Figure 2 (ECDFs & Two-Sample KS Tests):** [figures/fig2_ecdf_ks.png](figures/fig2_ecdf_ks.png) ([PDF](figures/fig2_ecdf_ks.pdf))
+- **Figure 1 (Raw Binned Histograms, Linear):** [figures/fig1_histograms.png](figures/fig1_histograms.png) ([PDF](figures/fig1_histograms.pdf))
+- **Figure 1b (Raw Binned Histograms, Log/Symlog):** [figures/fig1b_histograms_log.png](figures/fig1b_histograms_log.png) ([PDF](figures/fig1b_histograms_log.pdf))
+- **Figure 2 (ECDFs & Two-Sample KS Tests, Linear):** [figures/fig2_ecdf_ks.png](figures/fig2_ecdf_ks.png) ([PDF](figures/fig2_ecdf_ks.pdf))
+- **Figure 2b (ECDFs & Two-Sample KS Tests, Log/Symlog):** [figures/fig2b_ecdf_ks_log.png](figures/fig2b_ecdf_ks_log.png) ([PDF](figures/fig2b_ecdf_ks_log.pdf))
 - **Figure 3 (Min-Max Normalized Overlap & Wasserstein Distance):** [figures/fig3_minmax_wasserstein.png](figures/fig3_minmax_wasserstein.png) ([PDF](figures/fig3_minmax_wasserstein.pdf))
 - **Figure 3b (`log1p` + Min-Max Sensitivity):** [figures/fig3b_minmax_sensitivity.png](figures/fig3b_minmax_sensitivity.png) ([PDF](figures/fig3b_minmax_sensitivity.pdf))
 
