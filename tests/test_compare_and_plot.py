@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from compare_metrics import compare, generate_demo_frames, holm, run_comparisons
 from plot_distributions import (
+    _symlog_linthresh,
     choose_histogram_bins,
     plot_fig1_histograms,
     plot_fig2_ecdf_ks,
@@ -64,17 +65,48 @@ class CompareAndPlotTests(unittest.TestCase):
         self.assertLessEqual(nz, 20)
         self.assertGreater(tail_n, 0)
 
+    def test_symlog_linthresh_and_zero_handling(self):
+        self.assertEqual(_symlog_linthresh(np.array([0.0, 1.0, 50.0])), 1.0)
+        self.assertAlmostEqual(_symlog_linthresh(np.array([0.0, 0.000125, 0.1])), 1e-4)
+        self.assertIsNone(_symlog_linthresh(np.array([0.0, 0.0])))
+
     def test_demo_plotting_outputs_all_figures(self):
         code_df, skills_df = generate_demo_frames(n=100, seed=7)
+        # Include exact zeros in age_days, max_jaccard, and readability to exercise symlog paths
+        skills_df.loc[:4, "age_days"] = 0.0
+        code_df.loc[:4, "max_jaccard"] = 0.0
+        skills_df.loc[:9, "max_jaccard"] = 0.0
+        code_df.loc[:19, "readability"] = 0.0
+        skills_df.loc[:9, "readability"] = 0.0
         stats_df = run_comparisons(code_df, skills_df, bootstrap_n=0, seed=7)
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp)
-            plot_fig1_histograms(code_df, skills_df, out_dir, ["png", "pdf"], 150, demo=True)
-            plot_fig2_ecdf_ks(code_df, skills_df, stats_df, out_dir, ["png", "pdf"], 150, demo=True)
-            plot_fig3_minmax(code_df, skills_df, stats_df, out_dir, ["png", "pdf"], 150, demo=True)
-            for stem in ("fig1_histograms", "fig2_ecdf_ks", "fig3_minmax_wasserstein"):
+            lin_notes = plot_fig1_histograms(code_df, skills_df, out_dir, ["png", "pdf"], 150, demo=True, log_scale=False)
+            log_notes = plot_fig1_histograms(code_df, skills_df, out_dir, ["png", "pdf"], 150, demo=True, log_scale=True)
+            plot_fig2_ecdf_ks(code_df, skills_df, stats_df, out_dir, ["png", "pdf"], 150, demo=True, log_scale=False)
+            plot_fig2_ecdf_ks(code_df, skills_df, stats_df, out_dir, ["png", "pdf"], 150, demo=True, log_scale=True)
+            plot_fig3_minmax(code_df, skills_df, stats_df, out_dir, ["png", "pdf"], 150, demo=True, log1p_minmax=False)
+            plot_fig3_minmax(code_df, skills_df, stats_df, out_dir, ["png", "pdf"], 150, demo=True, log1p_minmax=True)
+            for stem in (
+                "fig1_histograms",
+                "fig1b_histograms_log",
+                "fig2_ecdf_ks",
+                "fig2b_ecdf_ks_log",
+                "fig3_minmax_wasserstein",
+                "fig3b_minmax_sensitivity",
+            ):
                 self.assertTrue((out_dir / f"{stem}.png").exists())
                 self.assertTrue((out_dir / f"{stem}.pdf").exists())
+            lin_str = "; ".join(lin_notes)
+            self.assertNotIn("log", lin_str)
+            log_str = "; ".join(log_notes)
+            self.assertIn("churn/Source Code: log 40", log_str)
+            self.assertIn("churn/Agent Skills: log 40", log_str)
+            self.assertIn("age/Agent Skills: symlog", log_str)
+            self.assertIn("clone_coverage/Source Code: symlog", log_str)
+            self.assertIn("clone_coverage/Agent Skills: symlog", log_str)
+            self.assertIn("readability/Source Code: symlog", log_str)
+            self.assertIn("readability/Agent Skills: symlog", log_str)
 
 
 if __name__ == "__main__":

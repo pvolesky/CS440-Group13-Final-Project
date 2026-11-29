@@ -1,8 +1,10 @@
-"""Phase 2B visualization generator for Figures 1-3 (Decision D-009).
+"""Phase 2B visualization generator for Figures 1-3 (Decisions D-009, D-011, D-014).
 
 Implements `.gemini/skills/distribution_visualization/SKILL.md`:
-- Figure 1 (`fig1_histograms`): 5x2 raw binned histograms (10 panels)
-- Figure 2 (`fig2_ecdf_ks`): 2x3 ECDFs with two-sample KS annotations (5 panels + legend)
+- Figure 1 (`fig1_histograms`): 5x2 raw binned histograms, linear scale (10 panels)
+- Figure 1b (`fig1b_histograms_log`): 5x2 raw binned histograms, log/symlog scale (10 panels)
+- Figure 2 (`fig2_ecdf_ks`): 2x3 ECDFs with two-sample KS annotations, linear scale (5 panels + legend)
+- Figure 2b (`fig2b_ecdf_ks_log`): 2x3 ECDFs with two-sample KS annotations, log/symlog scale (5 panels + legend)
 - Figure 3 (`fig3_minmax_wasserstein`): 2x3 min-max normalized overlap plots (5 panels + legend)
 - Figure 3b (`fig3b_minmax_sensitivity`): log1p + min-max sensitivity variant
 - `figures/captions.md`: descriptive captions tied to `comparison_stats.csv`
@@ -19,6 +21,7 @@ from typing import Any
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FixedLocator, NullFormatter, SymmetricalLogLocator
 import numpy as np
 import pandas as pd
 
@@ -37,6 +40,8 @@ from compare_metrics import (
 COLOR_CODE = "#0072B2"
 COLOR_SKILLS = "#D55E00"
 COLOR_OVERLAP = "0.6"
+FIG1_LOG_METRICS = {"size", "churn", "age", "clone_coverage", "readability"}
+FIG2_LOG_METRICS = {"size", "churn", "age", "clone_coverage", "readability"}
 
 
 def _configure_rcparams() -> None:
@@ -74,9 +79,9 @@ def choose_histogram_bins(
 ) -> tuple[np.ndarray, bool, float, int, float | None]:
     """Choose histogram bins targeting 10-20 nonzero populated buckets.
 
-    For `keep_log_full=True` (Size panels for both corpora), keeps the
-    full-range 40-bin log-spaced histogram so both corpora share the same
-    log transformation. Otherwise zooms `hi` to the highest quantile in
+    For `keep_log_full=True` (strictly positive panels of log-scaled metrics
+    such as Size and Age), keeps the full-range 40-bin log-spaced histogram.
+    Otherwise zooms `hi` to the highest quantile in
     `[100, 99.5, 99, 98, 95, 90, 85, 80]` where 10-20 bins are nonzero and
     the bulk distribution is spread across the bins rather than collapsed into
     one bar with single-point outliers.
@@ -136,6 +141,46 @@ def choose_histogram_bins(
     return edges, False, hi, int((vals > hi).sum()), (None if hi == hi_full else 95.0)
 
 
+def _symlog_linthresh(values: np.ndarray) -> float | None:
+    """Return largest power of 10 <= min positive value, or None if no positive values."""
+    vals = clean(values)
+    pos = vals[vals > 0]
+    if len(pos) == 0:
+        return None
+    return float(10.0 ** np.floor(np.log10(float(pos.min()))))
+
+
+def _style_symlog_x(
+    ax,
+    linthresh: float,
+    hi: float,
+    *,
+    linscale: float = 0.50,
+    max_ticks: int = 6,
+    right_mult: float = 1.25,
+) -> None:
+    """Apply clean symlog x-axis scaling with non-overlapping decade ticks."""
+    ax.set_xscale("symlog", linthresh=linthresh, linscale=linscale)
+    min_exp = int(round(np.log10(linthresh)))
+    max_exp = max(min_exp, int(np.floor(np.log10(hi * right_mult))))
+    exps = list(range(min_exp, max_exp + 1))
+    step = 1
+    while len(exps[::step]) + 1 > max_ticks:
+        step += 1
+    chosen_exps = exps[::step]
+    ax.xaxis.set_major_locator(FixedLocator([0.0] + [10.0 ** e for e in chosen_exps]))
+    if step == 1:
+        ax.xaxis.set_minor_locator(
+            SymmetricalLogLocator(base=10, linthresh=linthresh, subs=np.arange(2, 10))
+        )
+    else:
+        skipped = [10.0 ** e for e in exps if e not in set(chosen_exps)]
+        if skipped:
+            ax.xaxis.set_minor_locator(FixedLocator(skipped))
+    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.set_xlim(left=-0.12 * linthresh, right=hi * right_mult)
+
+
 def _format_bound(x: float) -> str:
     if abs(x) >= 100 or np.isclose(x, round(x)):
         return f"{x:,.0f}"
@@ -183,6 +228,7 @@ def plot_fig1_histograms(
     formats: list[str],
     dpi: int,
     demo: bool,
+    log_scale: bool = False,
 ) -> list[str]:
     fig, axes = plt.subplots(5, 2, figsize=(7.2, 8.8), constrained_layout=True)
     bin_notes: list[str] = []
@@ -190,13 +236,7 @@ def plot_fig1_histograms(
     for row_idx, spec in enumerate(METRICS_SPEC):
         a = clean(metric_series(code_df, spec.column))
         b = clean(metric_series(skills_df, spec.column))
-        row_use_log = (
-            spec.key == "size"
-            and len(a) > 0
-            and len(b) > 0
-            and float(a.min()) > 0
-            and float(b.min()) > 0
-        )
+        row_use_log = log_scale and spec.key in FIG1_LOG_METRICS and len(a) > 0 and len(b) > 0
 
         for col_idx, (vals, cname, color, unit) in enumerate(
             [
@@ -223,8 +263,54 @@ def plot_fig1_histograms(
                     _add_demo_watermark(ax)
                 continue
 
+            lo, hi_full = float(vals.min()), float(vals.max())
+            linthresh = _symlog_linthresh(vals) if (row_use_log and lo == 0.0) else None
+            pos = vals[vals > 0] if linthresh is not None else np.array([], dtype=float)
+            min_pos = float(pos.min()) if len(pos) > 0 else 0.0
+            use_symlog = row_use_log and lo == 0.0 and linthresh is not None and hi_full > min_pos
+
+            if use_symlog:
+                n_zero = int((vals == 0).sum())
+                log_edges = np.logspace(np.log10(min_pos), np.log10(hi_full), 40)
+                ax.hist(pos, bins=log_edges, color=color, alpha=0.85, edgecolor="white", linewidth=0.3)
+
+                linscale = 0.50
+                decades = max(np.log10(hi_full) - np.log10(min_pos), 0.5)
+                bin_dec = decades / (len(log_edges) - 1)
+                zero_w = linthresh * float(np.clip(bin_dec / linscale, 0.18, 0.45))
+                ax.bar(
+                    0.0,
+                    n_zero,
+                    width=zero_w,
+                    align="edge",
+                    color=color,
+                    alpha=0.85,
+                    edgecolor="white",
+                    linewidth=0.3,
+                )
+                _style_symlog_x(ax, linthresh=linthresh, hi=hi_full, linscale=linscale, max_ticks=6, right_mult=1.25)
+                ax.set_title(f"{spec.label} - {cname} (n={len(vals):,})")
+                ax.set_xlabel(f"{unit} (symlog scale)")
+                ax.set_ylabel("Files (count)")
+                zero_pct = 100.0 * n_zero / len(vals)
+                ax.text(
+                    0.97,
+                    0.95,
+                    f"x=0: {n_zero:,} ({zero_pct:.1f}%)",
+                    transform=ax.transAxes,
+                    ha="right",
+                    va="top",
+                    fontsize=6.2,
+                    bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.85, edgecolor="0.8"),
+                )
+                bin_desc = f"symlog 0+39 (linthresh={linthresh:g}, x=0: {n_zero:,})"
+                bin_notes.append(f"{spec.key}/{cname}: {bin_desc}")
+                if demo:
+                    _add_demo_watermark(ax)
+                continue
+
             edges, is_log, hi_val, tail_n, zoom_q = choose_histogram_bins(
-                vals, keep_log_full=row_use_log
+                vals, keep_log_full=(row_use_log and lo > 0)
             )
             plot_vals = vals if is_log else vals[vals <= hi_val]
             counts, _ = np.histogram(plot_vals, bins=edges)
@@ -256,8 +342,14 @@ def plot_fig1_histograms(
             if demo:
                 _add_demo_watermark(ax)
 
-    fig.suptitle("Figure 1: Raw Metric Distributions by File (Source Code vs. Agent Skills)")
-    _save_fig(fig, out_dir, "fig1_histograms", formats, dpi)
+    stem = "fig1b_histograms_log" if log_scale else "fig1_histograms"
+    title = (
+        "Figure 1b: Raw Metric Distributions by File — Log/Symlog Scale (Source Code vs. Agent Skills)"
+        if log_scale
+        else "Figure 1: Raw Metric Distributions by File (Source Code vs. Agent Skills)"
+    )
+    fig.suptitle(title)
+    _save_fig(fig, out_dir, stem, formats, dpi)
     return bin_notes
 
 
@@ -269,6 +361,7 @@ def plot_fig2_ecdf_ks(
     formats: list[str],
     dpi: int,
     demo: bool,
+    log_scale: bool = False,
 ) -> None:
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.8), constrained_layout=True)
     axes_flat = axes.ravel()
@@ -286,10 +379,22 @@ def plot_fig2_ecdf_ks(
         )
 
         combined = np.concatenate([a, b]) if (len(a) + len(b)) > 0 else np.array([])
-        is_log = False
-        if not spec.bounded_01 and len(combined) >= 2:
-            c_min, c_med, c_p99 = float(combined.min()), float(np.median(combined)), float(np.percentile(combined, 99))
-            is_log = c_min > 0 and c_med > 0 and (c_p99 / c_med) > 20.0
+        scale_mode = "linear"
+        if log_scale and len(combined) >= 2:
+            c_min = float(combined.min())
+            c_med = float(np.median(combined))
+            c_p99 = float(np.percentile(combined, 99))
+            want_log = spec.key in FIG2_LOG_METRICS or (
+                not spec.bounded_01 and c_min > 0 and c_med > 0 and (c_p99 / c_med) > 20.0
+            )
+            if want_log:
+                if c_min > 0:
+                    scale_mode = "log"
+                else:
+                    linthresh = _symlog_linthresh(combined)
+                    hi_full = float(combined.max())
+                    if linthresh is not None and hi_full > linthresh:
+                        scale_mode = "symlog"
 
         if len(a) > 0:
             xa, ya = ecdf(a)
@@ -298,11 +403,18 @@ def plot_fig2_ecdf_ks(
             xb, yb = ecdf(b)
             ax.step(xb, yb, where="post", color=COLOR_SKILLS, linewidth=1.3, label="Agent Skills")
 
-        if is_log and len(combined) > 0 and float(combined.min()) > 0:
+        if scale_mode == "log" and len(combined) > 0 and float(combined.min()) > 0:
             ax.set_xscale("log")
+        elif scale_mode == "symlog":
+            linthresh = _symlog_linthresh(combined)
+            hi_full = float(combined.max())
+            assert linthresh is not None
+            decades = np.log10(hi_full) - np.log10(linthresh)
+            linscale = 0.85 if decades > 5 else 0.55
+            _style_symlog_x(ax, linthresh=linthresh, hi=hi_full, linscale=linscale, max_ticks=6, right_mult=1.4)
 
         d_loc = st["ks_D_location"]
-        if np.isfinite(d_loc) and (not is_log or d_loc > 0):
+        if np.isfinite(d_loc) and (scale_mode != "log" or d_loc > 0):
             ax.axvline(d_loc, color="0.35", linestyle="--", linewidth=0.9)
 
         if np.isfinite(st["ks_D"]):
@@ -330,7 +442,7 @@ def plot_fig2_ecdf_ks(
         )
 
         unit_str = spec.code_unit if spec.same_unit else f"{spec.code_unit} | {spec.skills_unit}"
-        scale_str = " (log)" if is_log else ""
+        scale_str = "" if scale_mode == "linear" else f" ({scale_mode})"
         ax.set_title(spec.label)
         ax.set_xlabel(f"{unit_str}{scale_str}" + ("" if spec.same_unit else "\n(diff. units - see Fig. 3)"))
         ax.set_ylabel("ECDF")
@@ -357,8 +469,14 @@ def plot_fig2_ecdf_ks(
         color="0.25",
     )
 
-    fig.suptitle("Figure 2: Empirical Cumulative Distribution Functions & Two-Sample KS Tests")
-    _save_fig(fig, out_dir, "fig2_ecdf_ks", formats, dpi)
+    stem = "fig2b_ecdf_ks_log" if log_scale else "fig2_ecdf_ks"
+    title = (
+        "Figure 2b: Empirical Cumulative Distribution Functions & Two-Sample KS Tests (Log/Symlog Scale)"
+        if log_scale
+        else "Figure 2: Empirical Cumulative Distribution Functions & Two-Sample KS Tests"
+    )
+    fig.suptitle(title)
+    _save_fig(fig, out_dir, stem, formats, dpi)
 
 
 def plot_fig3_minmax(
@@ -471,6 +589,7 @@ def write_captions(
     manifest: dict[str, Any],
     bin_notes: list[str],
     demo: bool,
+    bin_notes_log: list[str] | None = None,
 ) -> None:
     tag = " [DEMO SYNTHETIC DATA]" if demo else ""
     skills_snap = manifest.get("skills_snapshot_date", "2026-07-24")
@@ -484,13 +603,22 @@ def write_captions(
         "- **Statistical note:** \"95% confidence\" indicates a two-sample Kolmogorov-Smirnov test at `alpha = 0.05` (with Holm adjustment across the 5 tests).",
         "",
         "## Figure 1 (`fig1_histograms`)",
-        f"Raw per-file binned histograms (counts) across the five metrics for Source Code (`#0072B2`) and Agent Skills (`#D55E00`). Binning rules: {'; '.join(bin_notes) if bin_notes else 'linear/log per metric'}.",
+        f"Raw per-file binned histograms (counts) on linear x-axes across the five metrics for Source Code (`#0072B2`) and Agent Skills (`#D55E00`). Binning rules: {'; '.join(bin_notes) if bin_notes else 'linear per metric'}.",
+        "",
+        "## Figure 1b (`fig1b_histograms_log`)",
+        f"Log/symlog-scaled raw per-file binned histograms (counts) across the full unclipped ranges of all five metrics (`log` when strictly positive; `symlog` with a separate `x=0` bar when exact zeros exist). Binning rules: {'; '.join(bin_notes_log) if bin_notes_log else 'log/symlog per metric'}.",
         "",
         "## Figure 2 (`fig2_ecdf_ks`)",
-        "Empirical cumulative distribution functions (ECDFs) with two-sample KS `D` statistics, `p`-values at `alpha = 0.05`, and dashed lines at `ks_D_location`.",
+        "Empirical cumulative distribution functions (ECDFs) on linear x-axes with two-sample KS `D` statistics, `p`-values at `alpha = 0.05`, and dashed lines at `ks_D_location`.",
+        "",
+        "## Figure 2b (`fig2b_ecdf_ks_log`)",
+        "Log/symlog-scaled empirical cumulative distribution functions (ECDFs) across the same unclipped distributions and two-sample KS annotations as Figure 2 (`log` for Size and Churn; `symlog` for Age, Clone Coverage, and Readability).",
         "",
         "## Figure 3 (`fig3_minmax_wasserstein`)",
         "Per-corpus min-max normalized density histograms (50 bins on `[0, 1]`) with shaded overlap (`min(f_code, f_skills)`), normalized Wasserstein distance `W`, and overlap coefficient.",
+        "",
+        "## Figure 3b (`fig3b_minmax_sensitivity`)",
+        "`log1p` + per-corpus min-max normalized density histograms (50 bins on `[0, 1]`) with shaded overlap, normalized Wasserstein distance `W`, and overlap coefficient (`comparison_stats_minmax_log1p.csv`).",
         "",
         "## Summary Statistics (`comparison_stats.csv`)",
         stats_df[
@@ -513,7 +641,7 @@ def write_captions(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate Figures 1-3 for metric distributions.")
+    parser = argparse.ArgumentParser(description="Generate Figures 1-3 (and log variants 1b-3b) for metric distributions.")
     parser.add_argument("--metrics-dir", type=Path, default=Path("data/metrics"))
     parser.add_argument("--stats", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, default=None)
@@ -548,16 +676,23 @@ def main() -> None:
         man_path = args.metrics_dir / "metrics_manifest.json"
         manifest = json.loads(man_path.read_text(encoding="utf-8")) if man_path.exists() else {}
 
-    bin_notes: list[str] = []
+    bin_notes_linear: list[str] = []
+    bin_notes_log: list[str] = []
     if args.fig in ("1", "all"):
-        bin_notes = plot_fig1_histograms(code_df, skills_df, out_dir, args.formats, args.dpi, args.demo)
+        bin_notes_linear = plot_fig1_histograms(
+            code_df, skills_df, out_dir, args.formats, args.dpi, args.demo, log_scale=False
+        )
+        bin_notes_log = plot_fig1_histograms(
+            code_df, skills_df, out_dir, args.formats, args.dpi, args.demo, log_scale=True
+        )
     if args.fig in ("2", "all"):
-        plot_fig2_ecdf_ks(code_df, skills_df, stats_df, out_dir, args.formats, args.dpi, args.demo)
+        plot_fig2_ecdf_ks(code_df, skills_df, stats_df, out_dir, args.formats, args.dpi, args.demo, log_scale=False)
+        plot_fig2_ecdf_ks(code_df, skills_df, stats_df, out_dir, args.formats, args.dpi, args.demo, log_scale=True)
     if args.fig in ("3", "all"):
         plot_fig3_minmax(code_df, skills_df, stats_df, out_dir, args.formats, args.dpi, args.demo, log1p_minmax=False)
         plot_fig3_minmax(code_df, skills_df, sens_df, out_dir, args.formats, args.dpi, args.demo, log1p_minmax=True)
 
-    write_captions(out_dir, stats_df, manifest, bin_notes, args.demo)
+    write_captions(out_dir, stats_df, manifest, bin_notes_linear, args.demo, bin_notes_log=bin_notes_log)
     print(f"Saved figures and captions to {out_dir}")
 
 
