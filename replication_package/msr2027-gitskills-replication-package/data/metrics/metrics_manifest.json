@@ -1,0 +1,18 @@
+{
+  "tokenizer": "cl100k_base",
+  "lexicon_version": "EXTENDED_V1",
+  "clone_k": 5,
+  "clone_tau": 0.8,
+  "clone_num_perm": 256,
+  "clone_min_tokens": 0,
+  "clone_seed": 1,
+  "skills_snapshot_date": "2026-07-24",
+  "code_snapshot_date": "2023-03-01",
+  "script_git_commit": "3b470e4473f7ba874bdbf1f736c6b722c2425504",
+  "corpora": {
+    "skills": {
+      "rows_round1": 5000,
+      "rows_round2": 5000
+    }
+  }
+}

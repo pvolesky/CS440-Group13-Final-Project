@@ -33,9 +33,16 @@ from sampling_utils import (
 )
 
 REPO_ID = "bigcode/the-stack"
+DEFAULT_REVISION = "153f6301d232928d7f90d09b37fceb4fadc2c950"
 DEFAULT_SNAPSHOT_DATE = "2023-03-01"
 SHARD_CACHE_PATH = Path("data/cache/thestack_shards.json")
 TIER_AB_LANGUAGES = ("c", "c++", "go", "java", "javascript", "python", "typescript")
+
+
+def _hf_dataset_path(rel_path: str, revision: str | None) -> str:
+    if revision:
+        return f"datasets/{REPO_ID}@{revision}/{rel_path}"
+    return f"datasets/{REPO_ID}/{rel_path}"
 
 SELECTED_COLUMNS = [
     "content",
@@ -54,11 +61,13 @@ SELECTED_COLUMNS = [
 ]
 
 
-def _list_lang_shards(api: HfApi, token: str, lang: str) -> tuple[str, list[str]]:
+def _list_lang_shards(
+    api: HfApi, token: str, lang: str, revision: str | None = None
+) -> tuple[str, list[str]]:
     shards = sorted(
         entry.path
         for entry in api.list_repo_tree(
-            REPO_ID, path_in_repo=f"data/{lang}", repo_type="dataset", token=token
+            REPO_ID, path_in_repo=f"data/{lang}", repo_type="dataset", revision=revision, token=token
         )
         if getattr(entry, "path", "").endswith(".parquet")
     )
@@ -70,8 +79,9 @@ def _discover_language_shards(
     token: str,
     top_k_langs: int,
     allowed_languages: list[str] | None = None,
+    revision: str | None = DEFAULT_REVISION,
 ) -> tuple[str, dict[str, list[str]], dict[str, int]]:
-    info = api.dataset_info(REPO_ID, token=token)
+    info = api.dataset_info(REPO_ID, revision=revision, token=token)
     revision_sha = info.sha
 
     if SHARD_CACHE_PATH.exists():
@@ -84,17 +94,17 @@ def _discover_language_shards(
         shards_by_lang = {}
 
     if not shards_by_lang:
-        print("[TheStack] Discovering shards across languages...", flush=True)
+        print(f"[TheStack] Discovering shards across languages (rev={revision_sha[:12]})...", flush=True)
         lang_dirs = sorted(
             entry.path.split("/", 1)[1]
             for entry in api.list_repo_tree(
-                REPO_ID, path_in_repo="data", repo_type="dataset", token=token
+                REPO_ID, path_in_repo="data", repo_type="dataset", revision=revision_sha, token=token
             )
             if getattr(entry, "path", "").startswith("data/")
         )
         shards_by_lang = {}
         with ThreadPoolExecutor(max_workers=16) as pool:
-            futs = [pool.submit(_list_lang_shards, api, token, lg) for lg in lang_dirs]
+            futs = [pool.submit(_list_lang_shards, api, token, lg, revision_sha) for lg in lang_dirs]
             for fut in as_completed(futs):
                 lg, shards = fut.result()
                 if shards:
@@ -135,8 +145,9 @@ def _sample_from_shard(
     seed: int,
     rng: random.Random,
     available_cols: list[str] | None = None,
+    revision: str | None = None,
 ) -> tuple[pd.DataFrame, list[int]]:
-    hf_path = f"datasets/{REPO_ID}/{rel_path}"
+    hf_path = _hf_dataset_path(rel_path, revision)
     with fs.open(hf_path, "rb") as f:
         pf = pq.ParquetFile(f)
         cols = available_cols or [c for c in SELECTED_COLUMNS if c in pf.schema_arrow.names]
@@ -179,6 +190,7 @@ def sample_thestack(
     is_test: bool,
     allowed_languages: list[str] | None = None,
     shards_per_stratum: int = 1,
+    revision: str | None = DEFAULT_REVISION,
 ) -> dict[str, Any]:
     token = os.getenv("HF_TOKEN")
     if not token:
@@ -190,7 +202,7 @@ def sample_thestack(
     fs = fsspec.filesystem("hf", token=token)
 
     # Fast gated-access probe before enumerating languages
-    probe_path = f"datasets/{REPO_ID}/data/python/train-00000-of-00206.parquet"
+    probe_path = _hf_dataset_path("data/python/train-00000-of-00206.parquet", revision)
     try:
         with fs.open(probe_path, "rb") as f:
             pq.ParquetFile(f)
@@ -205,7 +217,11 @@ def sample_thestack(
         raise
 
     revision_sha, strata_shards, pop_proxy = _discover_language_shards(
-        api, token, top_k_langs=top_k_langs, allowed_languages=allowed_languages
+        api,
+        token,
+        top_k_langs=top_k_langs,
+        allowed_languages=allowed_languages,
+        revision=revision,
     )
 
     eff_floor = min(floor, max(1, n_samples // max(1, len(pop_proxy)))) if is_test else floor
@@ -230,7 +246,9 @@ def sample_thestack(
             if rows_remaining <= 0:
                 break
             want_now = min(rows_remaining, per_shard_cap)
-            df_shard, rgs = _sample_from_shard(fs, rel_path, want_now, seed, rng)
+            df_shard, rgs = _sample_from_shard(
+                fs, rel_path, want_now, seed, rng, revision=revision_sha
+            )
             used_info.append({"shard": rel_path, "row_groups": rgs})
             if not df_shard.empty:
                 picked_for_stratum.append(df_shard)
@@ -333,6 +351,11 @@ def main() -> None:
     )
     parser.add_argument("--shards-per-stratum", type=int, default=1)
     parser.add_argument("--floor", type=int, default=30)
+    parser.add_argument(
+        "--revision",
+        default=DEFAULT_REVISION,
+        help="Hugging Face dataset revision/commit SHA (default: pinned study snapshot).",
+    )
     parser.add_argument("--test", action="store_true", help="Run ~100-row validation sample.")
     parser.add_argument("--out-dir", type=Path, default=Path("data/samples"))
     parser.add_argument("--test-dir", type=Path, default=Path("data/test"))
@@ -356,6 +379,7 @@ def main() -> None:
             is_test=args.test,
             allowed_languages=allowed_langs,
             shards_per_stratum=args.shards_per_stratum,
+            revision=args.revision,
         )
     except PermissionError as exc:
         print(f"GATED ACCESS REQUIRED: {exc}", file=sys.stderr)
